@@ -1,0 +1,976 @@
+<title>DDD Final Session</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@500;600;700&display=swap">
+<style>
+/* Layout: one fixed top bar, one full-height screen at a time, a picture in the middle, a step caption at the bottom; Study mode adds cards under the picture. Dark-first. */
+:root{
+  --bg:#0B0F15; --bg2:#121821; --panel:#161D27; --line:#2A3443; --fg:#F3F5F8; --fg2:#D3DAE4; --fg3:#9AA6B6;
+  --teal:#12A5A0; --teal-t:#0F3A3A; --green:#34C46A; --green-t:#123B25; --blue:#1D9BF0; --blue-t:#0E3552;
+  --purple:#8B74FF; --purple-t:#2A2355; --orange:#F59E0B; --orange-t:#4A3208; --pink:#E0489A; --pink-t:#4A1A33;
+  --red:#E5484D; --ink:#1D2433;
+  --display:"Outfit","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --body:"Helvetica Neue",Helvetica,Arial,"Segoe UI",sans-serif;
+  --pic:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{ --bg:#F6F7F9; --bg2:#FFFFFF; --panel:#FFFFFF; --line:#D9DFE8; --fg:#141A23; --fg2:#2E3744; --fg3:#5B6676; --teal-t:#DDF4F3; --green-t:#E3F7EA; --blue-t:#E3F1FD; --purple-t:#ECE8FF; --orange-t:#FFF1D6; --pink-t:#FCE4F0; color-scheme:light }
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5;overflow:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--bg2)}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.ttl{font-family:var(--display);font-weight:800;letter-spacing:-.02em;text-wrap:balance;
+  background:linear-gradient(180deg,var(--fg) 0%,var(--fg2) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 6px rgba(18,165,160,.25))}
+/* top bar */
+#bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;height:56px;display:flex;align-items:center;gap:10px;overflow:hidden;background:var(--bg2);border-bottom:1px solid var(--line);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#bar .brand{font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;white-space:nowrap}
+#bar .brand i{display:inline-block;width:10px;height:22px;border-radius:3px;background:var(--teal)}
+#chap{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+#chap::-webkit-scrollbar{display:none}
+.cp{border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--fg2)}
+.cp.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.cp[data-h="teal"].on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.cp[data-h="orange"].on{background:var(--orange);color:#1a1200;border-color:var(--orange)}
+.cp[data-h="purple"].on{background:var(--purple);color:#fff;border-color:var(--purple)}
+.cp[data-h="green"].on{background:var(--green);color:#06230f;border-color:var(--green)}
+.cp[data-h="blue"].on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.cp[data-h="pink"].on{background:var(--pink);color:#fff;border-color:var(--pink)}
+.tools{display:flex;gap:6px;align-items:center}
+.tb{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:5px 10px;font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center}
+.tb kbd{font-family:var(--pic);font-size:11px;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--fg3)}
+#mode{border-color:var(--teal)}
+#mode.study{background:var(--teal);color:#fff}
+#prog{font-family:var(--pic);font-variant-numeric:tabular-nums;font-size:13px;color:var(--fg2);white-space:nowrap}
+/* stage */
+#stage{height:calc(100% - 56px);overflow:hidden;position:relative}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;overflow:auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 20px}
+.screen.cur{display:flex;animation:zin .35s ease}
+@keyframes zin{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+.shead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.shead .kick{font-family:var(--pic);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3)}
+.shead h2{margin:0;font-size:clamp(20px,2.1vw,28px);line-height:1.15}
+.shead .lead{margin:0;font-size:14px;color:var(--fg2);flex-basis:100%}
+.pic{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 0}
+.pic svg{width:100%;height:100%;max-height:calc(100vh - 190px);font-family:var(--pic)}
+body.study .pic svg{max-height:62vh}
+.step{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);padding-top:10px;min-height:52px}
+.dots{display:flex;gap:6px;flex-shrink:0}
+.dots b{width:10px;height:10px;border-radius:50%;background:var(--line);display:block}
+.dots b.on{background:var(--teal)}
+.dots b.done{background:var(--fg3)}
+.cap{font-size:clamp(15px,1.4vw,19px);font-weight:600;color:var(--fg);flex:1}
+.defbar{display:none;grid-template-columns:auto 1fr 1fr;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:6px 12px;margin-top:4px;font-size:14px}
+.defbar.on{display:grid}
+.defbar b{font-family:var(--display);font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+.defbar div span{font-family:var(--pic);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;margin-right:8px;font-weight:700}
+.defbar .is span{color:var(--green)} .defbar .isnt span{color:var(--pink)}
+.flowrun.run{animation:dash 1.1s linear infinite}
+.def{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.def div{border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px}
+.def b{font-family:var(--pic);font-size:11px;letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:2px}
+.def .is b{color:var(--green)} .def .isnt b{color:var(--pink)}
+.def .is{border-color:rgba(52,196,106,.5)} .def .isnt{border-color:rgba(224,72,154,.5)}
+/* study */
+.notes{display:none;margin-top:14px;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+body.study .notes{display:grid}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;min-width:0}
+.card:has(.q){grid-column:1/-1}
+.card h4{margin:0 0 8px;font-family:var(--pic);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+.card p,.card li{margin:0 0 6px;font-size:14.5px;color:var(--fg)}
+.card ul,.card ol{margin:0;padding-left:20px}
+.card table{border-collapse:collapse;width:100%;font-size:13.5px}
+.card td,.card th{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.card th{color:var(--fg3);font-family:var(--pic);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.conf{display:inline-block;font-family:var(--pic);font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+.conf.est{background:var(--green-t);color:var(--green)} .conf.own{background:var(--orange-t);color:var(--orange)} .conf.con{background:var(--pink-t);color:var(--pink)}
+.src{font-size:12.5px;color:var(--fg3)}
+/* quiz */
+.q{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:var(--bg2)}
+.q .qt{font-weight:700;margin-bottom:8px}
+.q .opts{display:grid;gap:6px}
+.q .opts button{text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;font-size:14px;transition:transform .1s}
+.q .opts button:hover{transform:translateY(-1px);border-color:var(--fg3)}
+.q .opts button.bad{border-color:var(--red);background:rgba(229,72,77,.12);animation:shake .35s}
+.q .opts button.good{border-color:var(--green);background:var(--green-t)}
+.q .opts button small{display:block;color:var(--fg2);margin-top:3px;font-size:12.5px}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.q .why{display:none;margin-top:8px;font-size:13.5px;border-left:3px solid var(--green);padding-left:10px}
+.q.done .why{display:block}
+/* widgets */
+.wg{display:flex;flex-direction:column;gap:10px;width:100%}
+.wg .items,.wg .bins{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;font-size:16px;font-weight:600;transition:all .15s}
+.chip.sel{border-color:var(--teal);background:var(--teal-t);color:var(--fg)}
+.chip.good{border-color:var(--green);background:var(--green-t)}
+.chip.bad{border-color:var(--red);animation:shake .35s}
+.chip.gone{opacity:.45;text-decoration:line-through}
+.bin{border:2px dashed var(--line);border-radius:14px;padding:10px 12px;min-width:150px;flex:1;text-align:left;background:transparent}
+.bin b{display:block;font-family:var(--pic);font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.bin .got{display:flex;flex-wrap:wrap;gap:4px}
+.bin .got span{font-size:12px;background:var(--green-t);color:var(--green);border-radius:6px;padding:1px 6px}
+.fb{min-height:48px;border-left:3px solid var(--teal);padding:6px 12px;font-size:15px;background:var(--bg2);border-radius:0 10px 10px 0}
+.fb.bad{border-color:var(--red)} .fb.good{border-color:var(--green)}
+.score{font-family:var(--pic);font-variant-numeric:tabular-nums;color:var(--fg2);font-size:13px}
+.btn{border:1.5px solid var(--teal);background:var(--teal);color:#fff;border-radius:10px;padding:8px 14px;font-weight:700;font-size:14px}
+.btn.alt{background:transparent;color:var(--fg)}
+.btn.warn{background:var(--orange);border-color:var(--orange);color:#1a1200}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(5,8,12,.78);display:none;align-items:center;justify-content:center;padding:20px}
+.ov.on{display:flex}
+.ov .box{background:var(--bg2);border:1.5px solid var(--line);border-radius:18px;max-width:1100px;width:100%;max-height:90vh;overflow:auto;padding:18px 22px}
+.ov .box h3{margin:0 0 10px;font-family:var(--display);font-size:24px}
+.ov .close{float:right}
+.ov table{border-collapse:collapse;width:100%;font-size:14px}
+.ov td,.ov th{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+.ov th{font-family:var(--pic);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3)}
+.hue{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.foot{font-size:12px;color:var(--fg3);text-align:center;margin-top:10px}
+.ex{border:2px solid var(--orange);border-radius:16px;padding:14px 18px;background:var(--orange-t);max-width:860px;margin:0 auto}
+.ex h3{margin:0 0 6px;font-family:var(--display);font-size:26px}
+.ex p{margin:4px 0;font-size:16px}
+/* picture bits */
+.bb-flow{animation:dash 1.1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-24}}
+.part{transition:opacity .5s,filter .5s}
+.part.dim{opacity:.18;filter:saturate(.2)}
+.hl{fill:none;stroke:#FBC65A;stroke-width:3;stroke-dasharray:14 8;stroke-dashoffset:0;animation:hlrun 1.4s linear infinite;filter:drop-shadow(0 0 8px rgba(251,198,90,.55))}
+@keyframes hlrun{to{stroke-dashoffset:-44}}
+.cue{opacity:0;transition:opacity .35s;pointer-events:none}
+.cue.on{opacity:1}
+.ripple circle{opacity:0;transform-box:fill-box;transform-origin:center}
+.ripple.run circle{animation:rip 1.6s ease-out infinite}
+@keyframes rip{0%{transform:scale(.3);opacity:.9}100%{transform:scale(4.2);opacity:0}}
+.spin{transform-box:fill-box;transform-origin:center}
+.run .spin,.spin.run{animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pulse.run,.run .pulse{animation:pulse 1s ease-in-out 3}
+@keyframes pulse{0%,100%{transform:none}50%{transform:scale(1.06)}}
+.pulse{transform-box:fill-box;transform-origin:center}
+.shake.run{animation:shk .5s ease-in-out 2;transform-box:fill-box;transform-origin:center}
+@keyframes shk{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.lift.run{animation:lift 1.4s ease-in-out forwards;transform-box:fill-box;transform-origin:center}
+@keyframes lift{0%{transform:none}40%{transform:translateY(-70px)}60%{transform:translateY(-70px)}100%{transform:none}}
+.draw{stroke-dasharray:1200;stroke-dashoffset:1200}
+.draw.run{animation:drawin 1.4s ease-out forwards}
+@keyframes drawin{to{stroke-dashoffset:0}}
+.glow.run{animation:glow 1s ease-in-out 3}
+@keyframes glow{0%,100%{filter:none}50%{filter:drop-shadow(0 0 10px #fff)}}
+.off{opacity:0;transition:opacity .4s}
+.off.run{opacity:1}
+.token{opacity:0;transition:opacity .25s}
+.token.run{opacity:1}
+.nav{border:1.5px solid var(--line);background:var(--panel);border-radius:10px;width:36px;height:36px;font-size:22px;line-height:1;flex-shrink:0}
+.dots b{cursor:pointer}
+@media (max-width:760px){.defbar{grid-template-columns:1fr}#bar .brand span{display:none}.tb kbd{display:none}.tb{padding:5px 7px;font-size:12px}#prog{display:none}#chap{display:none}.def{grid-template-columns:1fr}.pic svg{max-height:52vh}}
+</style>
+
+<div id="bar">
+  <div class="brand"><i></i><span>DDD</span> Final Session</div>
+  <div id="chap"></div>
+  <div class="tools">
+    <button class="tb" id="mapBtn" title="Session map">Map <kbd>M</kbd></button>
+    <button class="tb" id="worldBtn" title="The world">World <kbd>W</kbd></button>
+    <button class="tb" id="termsBtn" title="Terms">Terms <kbd>G</kbd></button>
+    <button class="tb" id="mode" title="Live shows only the picture. Study opens the explanations.">Live <kbd>S</kbd></button>
+    <span id="prog">1 / 1</span>
+  </div>
+</div>
+<div id="stage"></div>
+
+<div class="ov" id="worldOv"><div class="box">
+  <button class="btn alt close" data-close>Close</button>
+  <h3>The world: one food-delivery order, as it happens at Swiggy or Zomato</h3>
+  <p>Every picture in this session is drawn from this one order. Keep it beside you. Names are invented; the shape of the business is the real one you used this week.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px">
+  <div><table><tr><th>Who or what</th><th>Facts that stay fixed</th></tr>
+  <tr><td><b>Customer</b> Priya Nair, C-4471</td><td>Lives in Koramangala 5th Block, pays by UPI, has 3 saved addresses</td></tr>
+  <tr><td><b>Restaurant</b> Meghana Foods, Koramangala, R-2093</td><td>Menu of 42 items; Chicken Biryani ₹330, Gulab Jamun ₹60; prep time 18 min on average</td></tr>
+  <tr><td><b>Rider</b> Ravi Kumar, RD-7718</td><td>On a bike, 4.2 km from the restaurant at 10:02, carries at most 2 orders at once</td></tr>
+  <tr><td><b>Order</b> #88213</td><td>1 Chicken Biryani ₹330 + 1 Gulab Jamun ₹60 = ₹390 items, delivery ₹35, packaging ₹10, total ₹435, promised in 34 min</td></tr>
+  </table></div>
+  <div><table><tr><th>Time</th><th>What happened (past tense, a fact)</th><th>Who cares</th></tr>
+  <tr><td>10:02:10</td><td>OrderPlaced</td><td>Restaurant, Payments, Customer</td></tr>
+  <tr><td>10:02:14</td><td>PaymentCaptured ₹435</td><td>Ordering, Finance</td></tr>
+  <tr><td>10:03:40</td><td>OrderAcceptedByRestaurant, prep 18 min</td><td>Dispatch, Customer</td></tr>
+  <tr><td>10:09:05</td><td>RiderAssigned RD-7718</td><td>Customer, Restaurant</td></tr>
+  <tr><td>10:21:30</td><td>FoodPickedUp</td><td>Customer, Dispatch</td></tr>
+  <tr><td>10:36:12</td><td>OrderDelivered, 34 min 2 s</td><td>Everyone, Ratings</td></tr>
+  </table>
+  <p style="margin-top:10px"><b>Rules this world runs on.</b> Items cannot change once the restaurant has accepted. A cancellation is free for 60 seconds after placing. The order total is always the sum of its lines plus the two fees. A rider never carries more than 2 orders. The customer sees one ETA, and that ETA is a promise the company pays for when it is wrong.</p></div>
+  </div>
+</div></div>
+
+<div class="ov" id="termsOv"><div class="box">
+  <button class="btn alt close" data-close>Close</button>
+  <h3>Terms, in plain words, with where each one sits in the order</h3>
+  <table id="termsTbl"></table>
+</div></div>
+</content>
+</invoke>
+
+<script>
+/* ---------- drawing helpers on a dark canvas ---------- */
+const H={
+ teal:{s:"#12A5A0",t:"var(--teal-t)",b:"#2FC4BE",d:"#0B7C78"},
+ green:{s:"#34C46A",t:"var(--green-t)",b:"#5ED98A",d:"#1E9A4E"},
+ blue:{s:"#1D9BF0",t:"var(--blue-t)",b:"#5EB8F5",d:"#0F6FB5"},
+ purple:{s:"#8B74FF",t:"var(--purple-t)",b:"#B3A5FF",d:"#5A42D6"},
+ orange:{s:"#F59E0B",t:"var(--orange-t)",b:"#FBC65A",d:"#B36F04"},
+ pink:{s:"#E0489A",t:"var(--pink-t)",b:"#F08CC2",d:"#A82C6E"},
+ n:{s:"#55607A",t:"var(--panel)",b:"#6B7890",d:"#2A3443"},
+ ink:"#1D2433",ink2:"#55607A",fg:"var(--fg)",fg2:"var(--fg2)",red:"#E5484D"};
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function wrap(s,n){const w=String(s).split(" "),o=[];let l="";w.forEach(x=>{if((l+" "+x).trim().length>n&&l){o.push(l);l=x}else l=(l+" "+x).trim()});if(l)o.push(l);return o}
+const tw=(s,fs)=>Math.round(String(s).length*fs*.58+26);
+const T=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-size="${o.fs||12}" font-weight="${o.w||(o.b?700:500)}" fill="${o.c||H.fg}" text-anchor="${o.a||"start"}"${o.it?' font-style="italic"':""}${o.cls?` class="${o.cls}"`:""}>${esc(s)}</text>`;
+const TL=(x,y,lines,o={})=>lines.map((l,i)=>T(x,y+i*(o.lh||14),l,o)).join("");
+function pill(x,y,s,c,o={}){const fs=o.fs||13,w=o.w||tw(s,fs),h=o.h||fs+14;return{w,h,m:`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r??h/2}" fill="${o.f||c.s}"${o.st?` stroke="${o.st}" stroke-width="1.6"`:""}/>`+T(x+w/2,y+h/2+fs*.36,s,{a:"middle",fs,b:1,c:o.c||"#fff"})}}
+function node(x,y,w,h,o={}){const c=o.c||H.n,tx0=o.icon?x+52:x+12,lines=wrap(o.title,Math.floor((w-(o.icon?58:20))/6.6)).slice(0,2),sub=o.sub?wrap(o.sub,Math.floor((w-(o.icon?58:20))/5.8)).slice(0,o.sl||2):[];const ty=y+h/2-(lines.length+sub.length-1)*6.5+4;
+ return `<g${o.id?` id="${o.id}"`:""}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r??12}" fill="${o.f||"#fff"}" stroke="${o.s||c.s}" stroke-width="${o.sw||1.8}"${o.dash?' stroke-dasharray="6 5"':""}/>${o.icon?icon(o.icon,x+28,y+h/2-16,32,{c:c.s,ink:H.ink,fill:"#fff"}):""}${TL(tx0,ty,lines,{fs:o.fs||12.5,b:1,c:o.tc||H.ink})}${sub.length?TL(tx0,ty+lines.length*14,sub,{fs:10.5,c:o.sc||H.ink2,lh:12.5}):""}</g>`}
+function flow(pts,o={}){const c=o.c||H.fg,d=pts.map((p,i)=>(i?"L":"M")+p[0]+" "+p[1]).join(" "),[ax,ay]=pts[pts.length-1],[bx,by]=pts[pts.length-2],ang=Math.atan2(ay-by,ax-bx),L=9,W=5.5,x1=ax-L*Math.cos(ang)+W*Math.sin(ang),y1=ay-L*Math.sin(ang)-W*Math.cos(ang),x2=ax-L*Math.cos(ang)-W*Math.sin(ang),y2=ay-L*Math.sin(ang)+W*Math.cos(ang);
+ let m=`<path${o.id?` id="${o.id}"`:""} d="${d}" fill="none" stroke="${c}" stroke-width="${o.sw||2}" stroke-linecap="round" stroke-linejoin="round" class="${o.solid?"":"bb-flow"}"${o.solid?"":' stroke-dasharray="7 5"'}/>`;if(!o.noHead)m+=`<path d="M${ax} ${ay}L${x1} ${y1}L${x2} ${y2}Z" fill="${c}"/>`;
+ if(o.label){const i=Math.floor((pts.length-1)/2),mid=pts[i],nxt=pts[i+1],lx=(mid[0]+nxt[0])/2+(o.lx||0),ly=(mid[1]+nxt[1])/2+(o.ly||-8),w=tw(o.label,10.5)-6;m+=`<rect x="${lx-w/2}" y="${ly-11}" width="${w}" height="17" rx="8" fill="var(--bg2)" stroke="${c}" stroke-width="1"/>`+T(lx,ly+1,o.label,{a:"middle",fs:10.5,b:1})}
+ return m}
+function callout(x,y,w,text,c,o={}){const lines=wrap(text,Math.floor(w/6.4)),h=o.h||lines.length*15+18;return `<g${o.id?` id="${o.id}"`:""}${o.cls?` class="${o.cls}"`:""}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${c.t}" stroke="${c.b}" stroke-width="1.6"/>${TL(x+w/2,y+19,lines,{a:"middle",fs:o.fs||12,b:1,lh:15})}</g>`}
+function box(x,y,w,h,c,text,o={}){const lines=wrap(text,Math.floor((w-16)/(o.fs||12)*1.72)).slice(0,o.sl||3);return `<g${o.id?` id="${o.id}"`:""}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r??10}" fill="${o.f||c.s}" stroke="${o.s||c.b}" stroke-width="1.6"${o.dash?' stroke-dasharray="6 5"':""}/>${TL(x+w/2,y+h/2-(lines.length-1)*7+4,lines,{a:"middle",fs:o.fs||12,b:o.b??1,c:o.c||"#fff",lh:14})}</g>`}
+/* a cue is a short label that appears only at its stage */
+const cue=(x,y,text,c,o={})=>{const w=o.w||Math.min(300,tw(text,11)+10),lines=wrap(text,Math.floor(w/6.2)),h=lines.length*14+14;return `<g class="cue" data-st="${o.st}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${c.s}"/>${TL(x+w/2,y+17,lines,{a:"middle",fs:11,b:1,c:"#fff",lh:14})}</g>`};
+/* challenge, answer and history cards, shown only at their stage */
+const quest=(x,y,text,o={})=>{const w=o.w||420,lines=wrap(text,Math.floor(w/6.6)),h=lines.length*16+44;return `<g class="cue" data-st="${o.st}"${o.id?` id="${o.id}"`:""}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${H.orange.s}"/><rect x="${x+12}" y="${y+10}" width="60" height="18" rx="9" fill="#1a1200"/><text x="${x+42}" y="${y+23}" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">TRY IT</text>${TL(x+w/2,y+48,lines,{a:"middle",fs:13,b:1,c:"#1a1200",lh:16})}</g>`};
+const answer=(x,y,text,o={})=>{const w=o.w||420,lines=wrap(text,Math.floor(w/6.6)),h=lines.length*16+44;return `<g class="cue" data-st="${o.st}"${o.id?` id="${o.id}"`:""}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${H.green.s}"/><rect x="${x+12}" y="${y+10}" width="70" height="18" rx="9" fill="#06230f"/><text x="${x+47}" y="${y+23}" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">ANSWER</text>${TL(x+w/2,y+48,lines,{a:"middle",fs:13,b:1,c:"#06230f",lh:16})}</g>`};
+const hist=(x,y,w,title,items,o={})=>{const n=items.length,gap=(w-90)/(n-1),h=o.h||320;let m=`<g class="cue" data-st="${o.st}"${o.id?` id="${o.id}"`:""}><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="var(--bg2)" stroke="${H.n.b}" stroke-width="2"/>${T(x+24,y+34,title,{fs:16,b:1,c:H.fg})}<path d="M${x+45} ${y+100}H${x+w-45}" stroke="${H.fg2}" stroke-width="2"/>`;
+ items.forEach((it,i)=>{const cx=x+45+i*gap,c=H[it[3]||"teal"];m+=`<circle cx="${cx}" cy="${y+100}" r="10" fill="${c.s}" stroke="#fff" stroke-width="2"/>`+T(cx,y+78,it[0],{a:"middle",fs:15,b:1,c:c.b})+TL(cx,y+130,wrap(it[1],Math.floor(gap/7.4)).slice(0,2),{a:"middle",fs:13,b:1,lh:16})+TL(cx,y+168,wrap(it[2],Math.floor(gap/6.4)).slice(0,6),{a:"middle",fs:11.5,c:H.fg2,lh:14})});
+ if(o.note)m+=T(x+w/2,y+h-18,o.note,{a:"middle",fs:12,c:H.fg2,it:1});return m+"</g>"};
+/* flat two-tone icons */
+function icon(name,x,y,s,o={}){const k=s/32,c=o.c||H.blue.s,ink=o.ink||H.ink,f=o.fill||"#fff",g=`<g transform="translate(${x-s/2} ${y}) scale(${k})" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">`;const e="</g>";
+ const I={
+ person:`<circle cx="16" cy="10" r="6" fill="${f}"/><path d="M4 30c1-7 6-10 12-10s11 3 12 10" fill="${c}"/>`,
+ doc:`<path d="M8 3h11l7 7v19H8z" fill="${f}"/><path d="M19 3v7h7" fill="${c}"/><path d="M12 16h9M12 21h9M12 26h6" stroke="${c}"/>`,
+ gear:`<circle cx="16" cy="16" r="6" fill="${f}"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M6.8 6.8l2.8 2.8M22.4 22.4l2.8 2.8M6.8 25.2l2.8-2.8M22.4 9.6l2.8-2.8" stroke="${c}" stroke-width="3"/>`,
+ server:`<rect x="5" y="4" width="22" height="10" rx="3" fill="${f}"/><rect x="5" y="18" width="22" height="10" rx="3" fill="${c}"/><circle cx="10" cy="9" r="1.6" fill="${c}" stroke="none"/><circle cx="10" cy="23" r="1.6" fill="${f}" stroke="none"/>`,
+ db:`<ellipse cx="16" cy="8" rx="11" ry="4" fill="${f}"/><path d="M5 8v16c0 2.2 5 4 11 4s11-1.8 11-4V8" fill="${c}"/><path d="M5 16c0 2.2 5 4 11 4s11-1.8 11-4"/>`,
+ shield:`<path d="M16 3l11 4v9c0 7-5 11-11 13C10 27 5 23 5 16V7z" fill="${c}"/><path d="M11 16l3.5 3.5L21 13" stroke="#fff" stroke-width="2.6"/>`,
+ chart:`<path d="M4 28h24"/><rect x="7" y="16" width="5" height="12" fill="${f}"/><rect x="14" y="10" width="5" height="18" fill="${c}"/><rect x="21" y="5" width="5" height="23" fill="${f}"/>`,
+ robot:`<rect x="6" y="10" width="20" height="16" rx="5" fill="${f}"/><path d="M16 4v6M11 4h10"/><circle cx="12" cy="18" r="2.2" fill="${c}" stroke="none"/><circle cx="20" cy="18" r="2.2" fill="${c}" stroke="none"/><path d="M12 23h8" stroke="${c}"/>`,
+ clipboard:`<rect x="7" y="6" width="18" height="23" rx="3" fill="${f}"/><rect x="11" y="3" width="10" height="6" rx="2" fill="${c}"/><path d="M11 15h10M11 20h10M11 25h6" stroke="${c}"/>`,
+ code:`<rect x="3" y="5" width="26" height="22" rx="4" fill="${f}"/><path d="M12 12l-4 4 4 4M20 12l4 4-4 4" stroke="${c}" stroke-width="2.4"/>`,
+ cloud:`<path d="M9 26h14a6 6 0 0 0 1-12 8 8 0 0 0-15 2 5 5 0 0 0 0 10z" fill="${c}"/>`,
+ search:`<circle cx="14" cy="14" r="8" fill="${f}"/><path d="M20 20l7 7" stroke="${c}" stroke-width="3.4"/>`,
+ flag:`<path d="M8 29V4"/><path d="M8 5h17l-4 6 4 6H8z" fill="${c}"/>`,
+ money:`<rect x="3" y="8" width="26" height="17" rx="3" fill="${f}"/><circle cx="16" cy="16.5" r="4.5" fill="${c}"/><path d="M7 12h1M24 21h1" stroke="${c}"/>`,
+ check:`<circle cx="16" cy="16" r="12" fill="${c}"/><path d="M10 16l4 4 8-8" stroke="#fff" stroke-width="2.8"/>`,
+ eye:`<path d="M3 16s5-8 13-8 13 8 13 8-5 8-13 8S3 16 3 16z" fill="${f}"/><circle cx="16" cy="16" r="4" fill="${c}"/>`,
+ users:`<circle cx="11" cy="10" r="5" fill="${f}"/><circle cx="22" cy="12" r="4" fill="${c}"/><path d="M3 28c1-6 4-9 8-9s7 3 8 9" fill="${f}"/><path d="M19 28c0-4 2-7 4-8 3 0 5 3 6 8" fill="${c}"/>`,
+ target:`<circle cx="16" cy="16" r="12" fill="${f}"/><circle cx="16" cy="16" r="7" fill="${c}"/><circle cx="16" cy="16" r="2.5" fill="#fff" stroke="none"/>`,
+ loop:`<path d="M6 16a10 10 0 0 1 17-7" stroke="${c}" stroke-width="3"/><path d="M26 16a10 10 0 0 1-17 7" stroke="${c}" stroke-width="3"/><path d="M23 4v6h-6M9 28v-6h6"/>`,
+ bike:`<circle cx="8" cy="22" r="6" fill="${f}"/><circle cx="24" cy="22" r="6" fill="${f}"/><path d="M8 22l5-10h7l4 10M13 12h-3M20 6h3l1 6" stroke="${c}" stroke-width="2.4"/>`,
+ phone:`<rect x="9" y="3" width="14" height="26" rx="3" fill="${f}"/><path d="M13 7h6" stroke="${c}"/><circle cx="16" cy="25" r="1.6" fill="${c}" stroke="none"/>`,
+ lock:`<rect x="7" y="14" width="18" height="14" rx="3" fill="${c}"/><path d="M11 14V9a5 5 0 0 1 10 0v5"/><circle cx="16" cy="21" r="2" fill="#fff" stroke="none"/>`,
+ box:`<path d="M4 10l12-6 12 6v14l-12 6-12-6z" fill="${f}"/><path d="M4 10l12 6 12-6M16 16v14" stroke="${c}"/>`,
+ map:`<path d="M4 8l8-4 8 4 8-4v20l-8 4-8-4-8 4z" fill="${f}"/><path d="M12 4v20M20 8v20" stroke="${c}"/>`,
+ mail:`<rect x="3" y="7" width="26" height="18" rx="3" fill="${f}"/><path d="M3 9l13 9 13-9" stroke="${c}" stroke-width="2.4"/>`,
+ mic:`<rect x="11" y="3" width="10" height="16" rx="5" fill="${c}"/><path d="M6 14a10 10 0 0 0 20 0M16 24v5M11 29h10"/>`,
+ clock:`<circle cx="16" cy="16" r="12" fill="${f}"/><path d="M16 9v7l5 3" stroke="${c}" stroke-width="2.6"/>`,
+ store:`<path d="M4 12l3-7h18l3 7v3a4 4 0 0 1-8 0 4 4 0 0 1-8 0 4 4 0 0 1-8 0z" fill="${c}"/><rect x="7" y="17" width="18" height="11" fill="${f}"/><rect x="13" y="21" width="6" height="7" fill="${c}" stroke="none"/>`,
+ fire:`<path d="M16 3c2 6 8 8 8 15a8 8 0 0 1-16 0c0-4 2-6 3-8 1 3 2 4 3 4 0-4 0-8 2-11z" fill="${c}"/><path d="M16 18c-2 2-3 4-3 6a3 3 0 0 0 6 0c0-2-1-4-3-6z" fill="${f}" stroke="none"/>`,
+ event:`<circle cx="16" cy="16" r="11" fill="${f}"/><circle cx="16" cy="16" r="5" fill="${c}" stroke="none"/><path d="M16 2v4M16 26v4M2 16h4M26 16h4" stroke="${c}"/>`,
+ factory:`<path d="M4 28V12l8 5v-5l8 5v-5l8 5v11z" fill="${c}"/><rect x="8" y="20" width="4" height="5" fill="${f}" stroke="none"/><rect x="16" y="20" width="4" height="5" fill="${f}" stroke="none"/><path d="M6 11V5h4v8" fill="${f}"/>`,
+ shelf:`<rect x="4" y="4" width="24" height="24" rx="2" fill="${f}"/><path d="M4 12h24M4 20h24"/><rect x="7" y="6" width="4" height="5" fill="${c}" stroke="none"/><rect x="13" y="6" width="4" height="5" fill="${c}" stroke="none"/><rect x="9" y="14" width="5" height="5" fill="${c}" stroke="none"/><rect x="17" y="22" width="6" height="5" fill="${c}" stroke="none"/>`,
+ folder:`<path d="M3 8h9l3 3h14v15H3z" fill="${c}"/><path d="M3 13h26" stroke="#fff"/>`,
+ x:`<circle cx="16" cy="16" r="12" fill="${c}"/><path d="M11 11l10 10M21 11L11 21" stroke="#fff" stroke-width="2.8"/>`,
+ tower:`<path d="M16 29V12M10 29l6-17 6 17M8 20h16"/><circle cx="16" cy="8" r="3" fill="${c}"/><path d="M8 8a8 8 0 0 1 16 0M5 8a11 11 0 0 1 22 0" stroke="${c}"/>`,
+ mirror:`<rect x="8" y="3" width="16" height="24" rx="6" fill="${f}"/><path d="M12 8l3-3M12 14l8-8" stroke="${c}" stroke-width="2.4"/>`,
+ translate:`<rect x="3" y="6" width="14" height="12" rx="3" fill="${f}"/><rect x="15" y="14" width="14" height="12" rx="3" fill="${c}"/><path d="M7 12h6M19 20h6" stroke="${ink}"/>`,
+ wall:`<rect x="3" y="6" width="26" height="20" fill="${c}"/><path d="M3 12h26M3 19h26M10 6v6M19 6v6M6 12v7M15 12v7M24 12v7M10 19v7M19 19v7" stroke="#fff" stroke-width="1.6"/>`,
+ crane:`<path d="M6 29h20M9 29V8h18M9 8l10 7M27 8v8" /><rect x="24" y="16" width="6" height="5" fill="${c}"/>`,
+ swamp:`<path d="M3 24c4-6 8-2 12-6s8 2 14-4v12H3z" fill="${c}"/><path d="M6 14c2-3 5-1 7-3M18 12c2-3 5-1 7-3" stroke="${c}"/>`,
+ ledger:`<rect x="4" y="4" width="24" height="24" rx="3" fill="${f}"/><path d="M10 4v24" stroke="${c}" stroke-width="2.6"/><path d="M14 11h10M14 16h10M14 21h10" stroke="${ink}"/>`,
+ bolt:`<path d="M18 3L7 18h8l-1 11 11-15h-8z" fill="${c}"/>`,
+ qa:`<circle cx="16" cy="15" r="11" fill="${f}"/><path d="M12 12a4 4 0 0 1 8 1c0 3-4 3-4 6" stroke="${c}" stroke-width="2.6"/><circle cx="16" cy="22" r="1.5" fill="${c}" stroke="none"/>`,
+ plug:`<path d="M10 4v7M22 4v7"/><path d="M6 11h20v5a10 10 0 0 1-20 0z" fill="${c}"/><path d="M16 26v4"/>`,
+ book:`<path d="M5 5h9a2 2 0 0 1 2 2v20a2 2 0 0 0-2-2H5z" fill="${f}"/><path d="M27 5h-9a2 2 0 0 0-2 2v20a2 2 0 0 1 2-2h9z" fill="${c}"/>`,
+ apron:`<path d="M11 3h10v6l5 3v17H6V12l5-3z" fill="${c}"/><path d="M11 9h10" stroke="#fff"/>`,
+ sticky:`<path d="M5 5h22v16l-6 6H5z" fill="${c}"/><path d="M21 27v-6h6" fill="${f}"/>`
+ };return g+(I[name]||I.doc)+e}
+/* props: small flat illustrations */
+const P={
+ phone:(x,y,w,h,lines,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#1D2433" stroke="#55607A" stroke-width="2"/><rect x="${x+8}" y="${y+14}" width="${w-16}" height="${h-28}" rx="8" fill="#fff"/><rect x="${x+w/2-18}" y="${y+5}" width="36" height="4" rx="2" fill="#55607A"/>`+TL(x+18,y+36,lines,{fs:11,b:1,c:H.ink,lh:16})+`<rect x="${x+18}" y="${y+h-48}" width="${w-36}" height="26" rx="7" fill="${c.s}"/>`+T(x+w/2,y+h-31,"Place order",{a:"middle",fs:11,b:1,c:"#fff"}),
+ building:(x,y,w,h,c,name,sub)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${c.t}" stroke="${c.b}" stroke-width="2"/><rect x="${x}" y="${y}" width="${w}" height="26" rx="6" fill="${c.s}"/>`+T(x+w/2,y+18,name,{a:"middle",fs:13,b:1,c:"#fff"})+[0,1,2].map(r=>[0,1,2].map(k=>`<rect x="${x+12+k*((w-24)/3)}" y="${y+38+r*22}" width="${(w-24)/3-8}" height="12" rx="2" fill="${c.s}" opacity=".55"/>`).join("")).join("")+(sub?T(x+w/2,y+h-8,sub,{a:"middle",fs:10.5,c:H.fg2}):""),
+ road:(pts,c,id)=>`<path${id?` id="${id}"`:""} d="${pts.map((p,i)=>(i?"L":"M")+p[0]+" "+p[1]).join(" ")}" fill="none" stroke="${c||"#55607A"}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><path d="${pts.map((p,i)=>(i?"L":"M")+p[0]+" "+p[1]).join(" ")}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="8 8" opacity=".6"/>`,
+ token:(id,c,label)=>`<g id="${id}" class="token"><circle r="11" fill="${c.s}" stroke="#fff" stroke-width="2"/>${label?`<text y="4" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">${esc(label)}</text>`:""}</g>`,
+ motion:(tokenId,pathId,dur,o={})=>`<animateMotion id="${tokenId}-m" xlink:href="#${tokenId}" href="#${tokenId}" dur="${dur||1.6}s" begin="indefinite" fill="freeze" repeatCount="${o.loop?"indefinite":1}"${o.rotate?' rotate="auto"':""}><mpath xlink:href="#${pathId}" href="#${pathId}"/></animateMotion>`,
+ glass:(x,y,w,h,c,id)=>`<rect${id?` id="${id}"`:""} x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="${c.t}" stroke="${c.b}" stroke-width="2.5" stroke-dasharray="10 6"/>`,
+ ripple:(cx,cy,c,id)=>`<g id="${id}" class="ripple">${[0,1,2].map(i=>`<circle cx="${cx}" cy="${cy}" r="14" fill="none" stroke="${c.s}" stroke-width="2.5" style="animation-delay:${i*.45}s"/>`).join("")}</g>`,
+ lockgate:(x,y,c,id)=>`<g id="${id}" class="shake"><rect x="${x-18}" y="${y-30}" width="36" height="60" rx="8" fill="${c.s}"/><rect x="${x-9}" y="${y-6}" width="18" height="16" rx="3" fill="#fff"/><path d="M${x-5} ${y-6}v-6a5 5 0 0 1 10 0v6" fill="none" stroke="#fff" stroke-width="2.4"/><text x="${x}" y="${y+24}" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">ROOT</text></g>`,
+ sticky:(x,y,w,h,c,lines)=>`<path d="M${x} ${y}h${w}v${h-14}l-14 14H${x}z" fill="${c.s}"/>`+TL(x+10,y+18,lines,{fs:11,b:1,c:"#fff",lh:14}),
+ machine:(x,y,w,h,c,name)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${c.s}"/><circle cx="${x+w-28}" cy="${y+h/2}" r="14" fill="#fff" opacity=".9"/><circle cx="${x+w-28}" cy="${y+h/2}" r="6" fill="${c.s}"/><path d="M${x+w-28} ${y+h/2-20}v6M${x+w-28} ${y+h/2+14}v6M${x+w-48} ${y+h/2}h6M${x+w-14} ${y+h/2}h6" stroke="#fff" stroke-width="3" class="spin"/>`+TL(x+14,y+22,wrap(name,Math.floor((w-70)/6.5)).slice(0,3),{fs:12,b:1,c:"#fff",lh:14}),
+ shelf:(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="var(--bg2)" stroke="${c.b}" stroke-width="2"/>`+[1,2].map(i=>`<path d="M${x} ${y+i*h/3}H${x+w}" stroke="${c.b}" stroke-width="2"/>`).join("")+[0,1,2].map(r=>[0,1,2,3].map(k=>`<rect x="${x+10+k*((w-20)/4)}" y="${y+8+r*h/3}" width="${(w-20)/4-8}" height="${h/3-16}" rx="4" fill="${c.s}" opacity="${r===1&&k===1?0:.35}"/>`).join("")).join(""),
+ conveyor:(x,y,w,c)=>`<rect x="${x}" y="${y}" width="${w}" height="14" rx="7" fill="#55607A"/>`+[...Array(Math.floor(w/26))].map((_,i)=>`<circle cx="${x+13+i*26}" cy="${y+7}" r="5" fill="#2A3443"/>`).join(""),
+ gate:(x,y,c,label,ok)=>`<rect x="${x-26}" y="${y-44}" width="52" height="44" rx="6" fill="${ok?c.s:H.pink.s}"/>`+TL(x,y-28,wrap(label,9).slice(0,2),{a:"middle",fs:9.5,b:1,c:"#fff",lh:11})
+};
+const sv=(W,Hh,m)=>`<svg viewBox="0 0 ${W} ${Hh}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" role="img"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>${m}</svg>`;
+
+/* ---------- screen registry ---------- */
+const CH=[],SC=[];let cur=0,stp=0,study=false,vbAnim=null;
+function chapter(id,name,hue){CH.push({id,name,hue})}
+function screen(o){o.steps=o.steps||[""];SC.push(o)}
+const $=s=>document.querySelector(s);
+function render(){
+ const st=$("#stage");st.innerHTML="";
+ const s=SC[cur],ch=CH.find(c=>c.id===s.ch);
+ const el=document.createElement("section");el.className="screen cur";
+ el.innerHTML=`<div class="shead"><span class="kick" style="color:${H[ch.hue].s}">${esc(ch.name)}${s.kick?" · "+esc(s.kick):""}</span><h2 class="ttl">${esc(s.h2)}</h2>${s.lead?`<p class="lead">${esc(s.lead)}</p>`:""}</div>
+ <div class="pic" id="pic"></div>
+ <div class="defbar" id="defbar"></div>
+ <div class="step"><button class="nav" data-prev title="previous">&#8249;</button><div class="dots">${s.steps.map((_,i)=>`<b class="${i<stp?"done":i===stp?"on":""}" data-st="${i}"></b>`).join("")}</div><div class="cap" id="cap"></div><button class="nav" data-next title="next">&#8250;</button></div>
+ ${s.study?`<div class="notes">${s.study}</div>`:""}`;
+ st.appendChild(el);
+ if(s.scene){$("#pic").innerHTML=s.scene.svg;}
+ else if(s.draw){$("#pic").innerHTML=s.draw(0)}
+ if(s.widget)s.widget($("#pic"));
+ stage();
+ $("#chap").innerHTML=CH.map(c=>`<button class="cp${c.id===s.ch?" on":""}" data-h="${c.hue}" data-ch="${c.id}">${esc(c.name)}</button>`).join("");
+ $("#chap .cp.on")?.scrollIntoView({inline:"center",block:"nearest"});
+ $("#prog").textContent=(cur+1)+" / "+SC.length;
+ el.querySelectorAll(".q").forEach(q=>wireQuiz(q));
+ try{localStorage.setItem("ddd-final-pos",cur)}catch(e){}
+}
+/* ---------- the scene engine: one picture, the camera moves, parts light up, animations run ---------- */
+function stage(){const s=SC[cur];$("#cap").textContent=s.steps[stp]||"";document.querySelectorAll(".dots b").forEach((b,i)=>{b.className=i<stp?"done":i===stp?"on":""});
+ if(!s.scene){if(s.draw){const m=s.draw(stp);if(m!==null)$("#pic").innerHTML=m}return}
+ const svg=$("#pic svg");if(!svg)return;const S=s.scene,st=S.stages[stp]||{};
+ const db=$("#defbar");if(st.def){db.className="defbar on";db.innerHTML=`<b>${esc(st.def[0])}</b><div class="is"><span>is</span>${esc(st.def[1])}</div><div class="isnt"><span>is not</span>${esc(st.def[2])}</div>`}else{db.className="defbar";db.innerHTML=""}
+ const W=S.w,Hh=S.h;
+ // cues
+ svg.querySelectorAll(".cue").forEach(c=>{c.classList.toggle("on",String(c.dataset.st).split(",").includes(String(stp)))});
+ // dim parts not in focus
+ const focus=st.focus||[];svg.querySelectorAll(".part").forEach(p=>p.classList.toggle("dim",st.dimall===true||(focus.length>0&&!focus.includes(p.id)&&!(st.keep||[]).includes(p.id))));
+ // highlight box + camera
+ let ov=svg.querySelector("#ovl");if(!ov){ov=document.createElementNS("http://www.w3.org/2000/svg","g");ov.id="ovl";svg.appendChild(ov)}ov.innerHTML="";
+ let target=[0,0,W,Hh];
+ if(focus.length){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;focus.forEach(id=>{const e=svg.getElementById(id);if(!e)return;const b=e.getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height)});
+  if(x1>x0){const pad=18;ov.innerHTML=`<rect class="hl" x="${x0-pad}" y="${y0-pad}" width="${x1-x0+2*pad}" height="${y1-y0+2*pad}" rx="16"/>`;
+   if(st.zoom!==false){const pz=st.pad??70;let w=x1-x0+2*pz,h=y1-y0+2*pz;const ar=W/Hh;if(w/h<ar)w=h*ar;else h=w/ar;const cx=(x0+x1)/2,cy=(y0+y1)/2;target=[cx-w/2,cy-h/2,w,h]}}}
+ camera(svg,target);
+ // animations
+ svg.querySelectorAll(".run").forEach(e=>e.classList.remove("run"));
+ (st.anim||[]).forEach(id=>{const e=svg.getElementById(id);if(!e)return;
+  if(e.classList.contains("token")){e.classList.add("run");const am=svg.getElementById(id+"-m");if(am){try{am.beginElement()}catch(x){}}}
+  else if(e.tagName==="animateMotion"||e.tagName==="animate"||e.tagName==="animateTransform"){try{e.beginElement()}catch(x){}}
+  else e.classList.add("run")});
+}
+function camera(svg,to){const from=(svg.getAttribute("viewBox")||"").split(" ").map(Number);if(from.length!==4||from.some(isNaN)){svg.setAttribute("viewBox",to.join(" "));return}
+ if(vbAnim)cancelAnimationFrame(vbAnim);const t0=performance.now(),dur=matchMedia("(prefers-reduced-motion:reduce)").matches?0:650;
+ const step=t=>{const k=Math.min(1,(t-t0)/dur||1),e=1-Math.pow(1-k,3);svg.setAttribute("viewBox",from.map((f,i)=>f+(to[i]-f)*e).join(" "));if(k<1)vbAnim=requestAnimationFrame(step)};vbAnim=requestAnimationFrame(step)}
+function go(i,st=0){cur=Math.max(0,Math.min(SC.length-1,i));stp=st;render()}
+function next(){const s=SC[cur];if(stp<s.steps.length-1){stp++;stage()}else if(cur<SC.length-1)go(cur+1)}
+function prev(){if(stp>0){stp--;stage()}else if(cur>0){cur--;stp=SC[cur].steps.length-1;render()}}
+function setMode(st){study=st;document.body.classList.toggle("study",st);const b=$("#mode");b.classList.toggle("study",st);b.innerHTML=(st?"Study":"Live")+' <kbd>S</kbd>';try{localStorage.setItem("ddd-final-mode",st?"1":"0")}catch(e){}}
+document.addEventListener("keydown",e=>{if(e.target.matches("input,textarea"))return;const k=e.key;
+ if(k==="ArrowRight"||k===" "||k==="PageDown"){e.preventDefault();next();}
+ else if(k==="ArrowLeft"||k==="PageUp"){e.preventDefault();prev();}
+ else if(k==="m"||k==="M"||k==="Home"){go(0);}
+ else if(k==="w"||k==="W"){$("#worldOv").classList.toggle("on");}
+ else if(k==="g"||k==="G"){$("#termsOv").classList.toggle("on");}
+ else if(k==="s"||k==="S"){setMode(!study);}
+ else if(k==="Escape"){document.querySelectorAll(".ov").forEach(o=>o.classList.remove("on"));}});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-ch]");if(t){const i=SC.findIndex(s=>s.ch===t.dataset.ch);if(i>=0)go(i);return}
+ const g=e.target.closest("[data-go]");if(g){e.preventDefault();go(+g.dataset.go);return}
+ const d=e.target.closest(".dots b");if(d){stp=+d.dataset.st;stage();return}
+ if(e.target.closest("[data-close]")){e.target.closest(".ov").classList.remove("on");return}
+ if(e.target.id==="mapBtn")go(0);if(e.target.id==="worldBtn")$("#worldOv").classList.toggle("on");if(e.target.id==="termsBtn")$("#termsOv").classList.toggle("on");if(e.target.id==="mode")setMode(!study);
+ if(e.target.closest("[data-next]"))next();if(e.target.closest("[data-prev]"))prev()});
+/* ---------- quiz ---------- */
+function quiz(q,opts,key,why){return `<div class="q" data-key="${key}"><div class="qt">${q}</div><div class="opts">${opts.map((o,i)=>`<button data-i="${i}">${"abcd"[i]}. ${o[0]}<small hidden>${o[1]||""}</small></button>`).join("")}</div><div class="why">${why}</div></div>`}
+function wireQuiz(q){q.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{if(q.classList.contains("done"))return;const ok=+b.dataset.i===+q.dataset.key;b.classList.add(ok?"good":"bad");b.querySelector("small").hidden=false;if(ok){q.classList.add("done");q.querySelectorAll("button").forEach(x=>x.disabled=true)}}))}
+/* ---------- sorter widget ---------- */
+function sorter(el,items,bins,o={}){let sel=null,right=0;el.innerHTML=`<div class="wg"><div class="items">${items.map((it,i)=>`<button class="chip" data-i="${i}">${esc(it[0])}</button>`).join("")}</div><div class="bins">${bins.map((b,i)=>`<button class="bin" data-b="${i}" style="border-color:${H[b[1]].b}"><b style="color:${H[b[1]].b}">${esc(b[0])}</b><span class="got"></span></button>`).join("")}</div><div class="fb" id="fb">${esc(o.hint||"Pick a line, then the bucket it belongs to.")}</div><div class="score" id="sc">0 of ${items.length} placed</div></div>`;
+ const fb=el.querySelector("#fb"),sc=el.querySelector("#sc");
+ el.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>{if(c.classList.contains("gone"))return;el.querySelectorAll(".chip").forEach(x=>x.classList.remove("sel"));c.classList.add("sel");sel=+c.dataset.i;fb.className="fb";fb.textContent="Now pick the bucket for: "+items[sel][0]}));
+ el.querySelectorAll(".bin").forEach(b=>b.addEventListener("click",()=>{if(sel===null){fb.textContent="Pick a line first.";return}const it=items[sel],ok=+b.dataset.b===it[1],chip=el.querySelector(`.chip[data-i="${sel}"]`);
+  if(ok){chip.classList.remove("sel","bad");chip.classList.add("gone","good");b.querySelector(".got").insertAdjacentHTML("beforeend",`<span>${esc(it[0].split(":")[0].slice(0,28))}</span>`);right++;fb.className="fb good";fb.textContent="Yes. "+it[2];sel=null;sc.textContent=right+" of "+items.length+" placed"+(right===items.length?". All placed.":"")}
+  else{chip.classList.add("bad");setTimeout(()=>chip.classList.remove("bad"),400);fb.className="fb bad";fb.textContent="Not "+bins[+b.dataset.b][0]+". "+(it[3]||"Think about what question the block answers.")}}))}
+</script>
+</content>
+</invoke>
+
+<script>
+chapter("map","Map","teal");chapter("A","A · Toolbox","teal");chapter("B","B · Where the model lives","orange");chapter("C","C · Cutting","purple");chapter("D","D · Connecting","green");chapter("E","E · Sources","blue");chapter("F","F · Close","pink");
+const g=(id,m,cls="part")=>`<g id="${id}" class="${cls}">${m}</g>`;
+const mp=(id,d)=>`<path id="${id}" d="${d}" fill="none" stroke="none"/>`;
+const PRICE="₹";
+
+/* ================= MAP ================= */
+const CHX={A:{x:40,y:120,hue:"teal",name:"A · Finishing the toolbox",sub:"service, event, repository, factory, module: the whole ordering system in one picture",min:20,q:"Which block holds this rule?",ic:"gear"},B:{x:560,y:120,hue:"orange",name:"B · Where the model lives",sub:"the hexagon city: four ways to hold logic, layers, ports, CQRS lanes, BDD",min:20,q:"Where does the model sit?",ic:"plug"},C:{x:1080,y:120,hue:"purple",name:"C · Cutting the model",sub:"the company floor: symptoms, Conway, subdomains to contexts, the core target",min:25,q:"Where does one model end?",ic:"map"},D:{x:40,y:420,hue:"green",name:"D · Connecting contexts",sub:"the context-map city: dependencies, nine patterns as street furniture, events, the ledger",min:25,q:"How do two models talk?",ic:"tower"},E:{x:560,y:420,hue:"blue",name:"E · Where models come from",sub:"three roads: interview, observation, workshop; who to ask; why it never ends",min:12,q:"Who knows the rules?",ic:"users"},F:{x:1080,y:420,hue:"pink",name:"F · AI and the close",sub:"an agent behind a translator booth; the aggregate still decides",min:8,q:"What may an agent decide?",ic:"robot"}};
+screen({ch:"map",h2:"How this session flows",steps:["Six pictures, one order. Each picture is one block; the camera zooms into its parts. Click a panel, or press the right arrow."],
+ draw:()=>{let m=T(800,60,"One order, placed at 10:02, carries the rest of Domain-Driven Design.",{a:"middle",fs:26,b:1})+T(800,92,"120 teaching minutes in six pictures, four exercises in between on a rail-booking world.",{a:"middle",fs:15,c:H.fg2});
+  Object.entries(CHX).forEach(([k,c],i)=>{const hue=H[c.hue],first=SC.findIndex(s=>s.ch===k);m+=`<a href="#" data-go="${first}">`+`<rect x="${c.x}" y="${c.y}" width="480" height="240" rx="22" fill="${hue.t}" stroke="${hue.b}" stroke-width="2.5"/>`+`<rect x="${c.x+16}" y="${c.y+16}" width="150" height="208" rx="16" fill="${hue.s}"/>`+icon(c.ic,c.x+91,c.y+40,56,{c:"#fff",ink:"#fff",fill:"rgba(255,255,255,.25)"})+T(c.x+91,c.y+150,k,{a:"middle",fs:44,b:1,c:"#fff"})+T(c.x+91,c.y+190,c.min+" min",{a:"middle",fs:13,b:1,c:"#fff"})+T(c.x+186,c.y+50,c.name,{fs:19,b:1})+TL(c.x+186,c.y+82,wrap(c.sub,36).slice(0,3),{fs:13.5,c:H.fg2,lh:19})+T(c.x+186,c.y+200,c.q,{fs:16,b:1,c:hue.b,it:1})+`</a>`});
+  [[525,240,"Ex 1"],[1045,240,"Ex 2"],[1320,380,"Ex 3"],[525,540,"Ex 4"]].forEach(e=>{m+=`<rect x="${e[0]-34}" y="${e[1]-16}" width="68" height="32" rx="16" fill="${H.orange.s}"/>`+T(e[0],e[1]+5,e[2],{a:"middle",fs:13,b:1,c:"#1a1200"})});
+  m+=T(800,720,"Keys: right arrow next, left arrow back, M map, W the world, G terms, S Live or Study.",{a:"middle",fs:14,c:H.fg2});return sv(1600,760,m)}});
+
+/* ================= THE WORLD: a diorama ================= */
+(function(){
+ const ev=[["10:02:10","OrderPlaced"],["10:02:14","PaymentCaptured"],["10:03:40","OrderAccepted"],["10:09:05","RiderAssigned"],["10:21:30","FoodPickedUp"],["10:36:12","OrderDelivered"]];
+ let m="";
+ m+=g("w-priya",P.phone(60,80,190,330,["Meghana Foods","1 x Chicken Biryani  ₹330","1 x Gulab Jamun  ₹60","","Koramangala 5th Block","flat 302","","ETA 34 min"],H.blue)+T(155,440,"Priya Nair · C-4471",{a:"middle",fs:14,b:1})+T(155,460,"customer, pays by UPI",{a:"middle",fs:11.5,c:H.fg2}));
+ m+=g("w-kitchen",P.building(620,80,320,200,H.orange,"Meghana Foods · R-2093","42 items · prep 18 min on average")+icon("fire",780,180,44,{c:H.orange.s,ink:"#fff",fill:"#fff"})+`<rect x="700" y="300" width="160" height="50" rx="8" fill="#fff" stroke="${H.orange.s}" stroke-width="2"/>`+T(780,322,"TICKET #22",{a:"middle",fs:12,b:1,c:H.ink})+T(780,340,"1 Biryani · 1 Gulab Jamun · no onion",{a:"middle",fs:9.5,c:H.ink2}));
+ m+=g("w-rider",icon("bike",1330,110,110,{c:H.purple.s,ink:H.fg,fill:"var(--bg2)"})+T(1385,270,"Ravi Kumar · RD-7718",{a:"middle",fs:14,b:1})+T(1385,290,"4.2 km away at 10:02 · carries at most 2 orders",{a:"middle",fs:11.5,c:H.fg2})+`<path d="M1200 330 Q 1300 250 1385 230" fill="none" stroke="${H.purple.s}" stroke-width="3" stroke-dasharray="8 6"/>`);
+ m+=g("w-order",`<rect x="330" y="470" width="640" height="190" rx="18" fill="${H.teal.t}" stroke="${H.teal.b}" stroke-width="2.5"/>`+T(355,505,"Order #88213",{fs:22,b:1})+T(355,535,"1 x Chicken Biryani   ₹330",{fs:14})+T(355,557,"1 x Gulab Jamun       ₹60",{fs:14})+`<path d="M355 570h300" stroke="${H.teal.b}" stroke-width="1.5"/>`+T(355,592,"items ₹390  +  delivery ₹35  +  packaging ₹10",{fs:13.5,b:1})+T(355,616,"total ₹435",{fs:18,b:1,c:H.teal.b})+T(355,642,"deliver to: Koramangala 5th Block, flat 302",{fs:12.5,c:H.fg2})+`<rect x="720" y="500" width="220" height="60" rx="10" fill="${H.teal.s}"/>`+T(830,526,"PROMISE",{a:"middle",fs:11,b:1,c:"#fff"})+T(830,550,"delivered in 34 min",{a:"middle",fs:15,b:1,c:"#fff"})+T(830,600,"a promise the company pays",{a:"middle",fs:11.5,c:H.fg2,it:1})+T(830,616,"for when it is wrong",{a:"middle",fs:11.5,c:H.fg2,it:1}));
+ m+=g("w-links",flow([[250,300],[330,520]],{c:H.blue.s,label:"places"})+flow([[780,355],[780,468]],{c:H.orange.s,label:"cooks"})+flow([[1300,300],[972,540]],{c:H.purple.s,label:"carries"}));
+ let tl=`<path id="w-tlp" d="M120 760H1480" fill="none" stroke="${H.fg2}" stroke-width="3"/>`;ev.forEach((v,i)=>{const x=170+i*260;tl+=`<circle cx="${x}" cy="760" r="12" fill="${H.orange.s}" stroke="#fff" stroke-width="2.5"/>`+T(x,730,v[0],{a:"middle",fs:12.5,c:H.fg2})+T(x,792,v[1],{a:"middle",fs:14,b:1})});
+ m+=g("w-events",tl);
+ m+=g("w-rules",["Items cannot change once accepted","Cancel is free for 60 s","Total = lines + two fees","A rider carries at most 2","The ETA is a paid promise"].map((t,i)=>P.sticky(60+i*300,820,270,60,[H.pink,H.pink,H.teal,H.purple,H.teal][i],wrap((i+1)+". "+t,30).slice(0,2))).join(""));
+ m+=g("w-anims",P.token("w-tok",H.teal,"")+P.motion("w-tok","w-tlp",3.2),"anims");
+ m+=cue(330,430,"everything today is drawn from this one order",H.teal,{st:0});
+ m+=cue(355,655,"rule 3 lives here: the total must equal the three lines",H.teal,{st:3});
+ m+=cue(1130,620,"six facts in order, each stamped; a fact cannot be undone",H.orange,{st:4});
+ screen({ch:"map",kick:"the world",h2:"One order from Swiggy or Zomato, start to finish",
+  scene:{w:1600,h:900,svg:sv(1600,900,m),stages:[
+   {cap:"The whole world on one screen: three people, one order, six facts, five rules. Press W on any screen to come back here."},
+   {focus:["w-priya"],cap:"Priya orders from her phone: two items, one address, one promise shown before she pays."},
+   {focus:["w-kitchen","w-rider"],cap:"Meghana Foods cooks it and sees a ticket, not a price. Ravi is 4.2 km away and sees a route, not a menu.",pad:120},
+   {focus:["w-order"],cap:"The Order: two lines, three money lines, one promise. ₹435 must always equal the sum, and 34 minutes is a promise the company pays for.",def:["Rule (invariant)","a statement that must be true every time the data is saved, such as total = lines + fees","a validation on a screen; a rule holds whichever screen or bot made the change"]},
+   {focus:["w-events"],cap:"Six facts in order, each with a timestamp. These are the backbone of the day; watch the order travel through them.",anim:["w-tok"],pad:50,def:["Fact (domain event)","something that happened at a time and cannot be undone, named in the past tense","a request; OrderAccepted is a fact, AcceptOrder is a request that may be refused"]},
+   {focus:["w-rules"],cap:"Five rules this world runs on. Each rule needs a home in the model, and finding that home is the work of Block A.",pad:40},
+   {cap:"Back to the whole. Keep this picture in mind; every block zooms into one part of it."}]},
+  study:`<div class="card"><h4>Why a real app</h4><p>You already know what happens when the restaurant rejects, when the rider is late, and when the ETA changes twice. That is domain knowledge; today only gives it names and homes.</p></div><div class="card"><h4>Two numbers to remember</h4><p>₹435 is a sum that must always hold. 34 minutes is a promise with a refund attached. Both are rules, and a rule needs an owner.</p></div>`});
+ SC[SC.length-1].steps=SC[SC.length-1].scene.stages.map(s=>s.cap);
+})();
+
+/* ================= SCENE A: the ordering system ================= */
+(function(){
+ let m="";
+ // module boundaries (drawn first, under everything)
+ const mg=(x,y,w,h,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="none" stroke="${H.purple.b}" stroke-width="2" stroke-dasharray="10 6"/>`+T(x+20,y+30,t,{fs:15,b:1,c:H.purple.b});
+ m+=g("a-mod",mg(30,40,1150,470,"module: ordering")+mg(30,530,700,330,"module: pricing")+mg(1210,40,360,230,"module: dispatch"));
+ // phone
+ m+=g("a-phone",P.phone(60,110,150,250,["Cart","1 x Biryani ₹330","1 x Gulab Jamun ₹60","","to: 5th Block"],H.blue)+T(135,385,"Priya's cart",{a:"middle",fs:12.5,b:1}));
+ // factory: conveyor with gates
+ const gates=[["cart not empty",1],["restaurant open 10:02",1],["items on menu",0],["within 7 km",1]];
+ let f=P.conveyor(250,300,440,H.green)+gates.map((gt,i)=>P.gate(300+i*120,300,H.green,gt[0],gt[1])).join("")+T(470,250,"Order.fromCart(cart, address, now)",{a:"middle",fs:14,b:1,c:H.green.b})+icon("factory",470,110,70,{c:H.green.s,ink:H.fg,fill:"var(--bg2)"})+T(470,210,"FACTORY",{a:"middle",fs:11,b:1,c:H.green.b});
+ f+=`<path d="M540 318 L540 390" stroke="${H.pink.s}" stroke-width="8" stroke-linecap="round"/>`+`<rect x="490" y="390" width="100" height="40" rx="8" fill="${H.pink.s}"/>`+T(540,408,"refused",{a:"middle",fs:11,b:1,c:"#fff"})+T(540,422,"reason back to Priya",{a:"middle",fs:8.5,c:"#fff"});
+ m+=g("a-factory",f);
+ let A=mp("a-fp1","M215 300 L250 300 L690 300 L735 300")+mp("a-fp2","M215 300 L540 300 L540 395")+P.token("a-cart",H.blue,"cart")+P.token("a-cart2",H.blue,"cart")+P.motion("a-cart","a-fp1",2.6)+P.motion("a-cart2","a-fp2",2.2);
+ // aggregate glass box
+ let a=P.glass(760,100,400,390,H.teal,"a-glass").replace('id="a-glass"','id="a-glass" class="flowrun"')+T(780,130,"aggregate: Order #88213",{fs:14,b:1,c:H.teal.b});
+ a+=node(800,150,320,54,{title:"Order (root)",sub:"entity · identity #88213 · Placed, Accepted, Delivered",icon:"clipboard",c:H.teal,fs:14});
+ a+=node(800,222,150,50,{title:"OrderLine",sub:"Biryani ₹330",c:H.teal,fs:12,id:"a-vo1"})+node(970,222,150,50,{title:"OrderLine",sub:"Gulab Jamun ₹60",c:H.teal,fs:12,id:"a-vo2"})+node(800,284,150,50,{title:"Address",sub:"5th Block, flat 302",c:H.teal,fs:12,id:"a-vo3"})+node(970,284,150,50,{title:"Money",sub:"total ₹435",c:H.teal,fs:12,id:"a-vo4"});
+ a+=P.sticky(800,350,320,50,H.pink,["rule: items cannot change","after OrderAccepted"])+`<rect x="800" y="412" width="320" height="60" rx="8" fill="var(--bg2)" stroke="${H.teal.b}"/>`+T(960,436,"saved together · changed together",{a:"middle",fs:12,b:1})+T(960,456,"one transaction, one door",{a:"middle",fs:12,b:1});
+ m+=g("a-agg",a);
+ m+=g("a-lock",P.lockgate(760,300,H.pink,"a-lockg"));
+ // command token bouncing off the lock
+ A+=mp("a-cmdp","M600 470 L740 310")+`<g id="a-cmdtok" class="token"><rect x="-40" y="-13" width="80" height="26" rx="13" fill="${H.pink.s}" stroke="#fff" stroke-width="2"/><text y="4" font-size="10.5" font-weight="700" fill="#fff" text-anchor="middle">AddLine()</text></g>`+P.motion("a-cmdtok","a-cmdp",1.2);
+ m+=cue(560,480,"after acceptance: refused at the door",H.pink,{st:3});
+ // rider aggregate
+ m+=g("a-rider",P.glass(1240,100,310,150,H.purple)+node(1265,125,260,54,{title:"Rider RD-7718 (root)",sub:"own aggregate, own rule",icon:"bike",c:H.purple,fs:13})+P.sticky(1265,190,260,44,H.purple,["rule: at most 2 orders at once"]));
+ m+=g("a-string",`<path id="a-str" class="draw" d="M1120 177 L1240 150" fill="none" stroke="${H.purple.s}" stroke-width="2.5" stroke-dasharray="6 5"/>`);
+ m+=cue(1120,200,"Order holds riderId only, never the Rider",H.purple,{st:4});
+ // repository shelf
+ let r=P.shelf(800,560,340,190,H.green)+T(970,540,"REPOSITORY: OrderRepository",{a:"middle",fs:13,b:1,c:H.green.b})+`<g id="a-box" class="lift"><rect x="900" y="628" width="76" height="54" rx="6" fill="${H.teal.s}" stroke="#fff" stroke-width="2"/><text x="938" y="650" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">Order</text><text x="938" y="666" font-size="9" fill="#fff" text-anchor="middle">#88213 whole</text></g>`+T(970,780,"byId(88213) lifts the whole box; save(order) puts it back as one unit",{a:"middle",fs:11.5,b:1})+icon("db",1180,600,50,{c:H.n.s,ink:H.fg,fill:"var(--bg2)"})+T(1205,670,"Postgres, Mongo, cache:",{a:"middle",fs:10.5,c:H.fg2})+T(1205,684,"hidden behind the shelf",{a:"middle",fs:10.5,c:H.fg2});
+ m+=g("a-repo",r);
+ // domain service machine
+ let s=P.machine(360,620,300,110,H.orange,"DeliveryFeeCalculator.quote(order, riderPosition, weather)")+icon("cloud",200,600,60,{c:H.blue.s,ink:H.fg,fill:"var(--bg2)"})+T(230,690,"rain: surge 1.4x",{a:"middle",fs:11,b:1})+`<g id="a-fee" class="off"><rect x="640" y="760" width="110" height="40" rx="20" fill="${H.orange.s}"/><text x="695" y="786" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">₹35</text></g>`+T(510,790,"stateless · no single owner",{a:"middle",fs:11.5,b:1,c:H.orange.b})+T(510,806,"three aggregates in, one Money out",{a:"middle",fs:11,c:H.fg2});
+ m+=g("a-service",s);
+ A+=mp("a-sp1","M960 480 L920 560 L560 640")+mp("a-sp2","M1400 260 L1300 500 L600 650")+mp("a-sp3","M230 650 L300 660 L420 670")+P.token("a-t1",H.teal,"to")+P.token("a-t2",H.purple,"km")+P.token("a-t3",H.blue,"rain")+P.motion("a-t1","a-sp1",1.6)+P.motion("a-t2","a-sp2",1.6)+P.motion("a-t3","a-sp3",1.6);
+ // event ripple + subscribers
+ let e=P.ripple(1160,330,H.orange,"a-rip")+`<rect x="1130" y="316" width="60" height="28" rx="6" fill="${H.orange.s}"/>`+T(1160,335,"event",{a:"middle",fs:10.5,b:1,c:"#fff"})+T(1190,370,"OrderAccepted · 10:03:40 · prep 18",{fs:11.5,b:1})+node(1300,290,250,46,{title:"Dispatch",sub:"starts matching a rider",icon:"bike",c:H.purple,fs:12})+node(1300,380,250,46,{title:"Customer app",sub:"shows 'being prepared'",icon:"phone",c:H.blue,fs:12})+node(1300,470,250,46,{title:"Finance",sub:"books the commission",icon:"money",c:H.green,fs:12})+T(1425,545,"publisher never learns who listened",{a:"middle",fs:11,c:H.fg2,it:1});
+ m+=g("a-event",e);
+ A+=mp("a-ep1","M1180 330 L1300 310")+mp("a-ep2","M1180 330 L1300 400")+mp("a-ep3","M1180 330 L1300 490")+P.token("a-e1",H.orange,"")+P.token("a-e2",H.orange,"")+P.token("a-e3",H.orange,"")+P.motion("a-e1","a-ep1",1.2)+P.motion("a-e2","a-ep2",1.2)+P.motion("a-e3","a-ep3",1.2);
+ m+=cue(760,60,"read it once as a whole: factory makes, root guards, shelf keeps, machine computes, event announces, modules name the neighbourhoods",H.teal,{st:"0,10",w:420});
+ m+=cue(800,195,"value objects: compared by value, no id, replaceable",H.teal,{st:2});
+ m+=cue(250,110,"creation with rules of its own gets a name; a failed gate means no Order exists at all",H.green,{st:5,w:260});
+ m+=cue(1180,700,"one repository per aggregate root; none for lines, none for Money",H.green,{st:6,w:300});
+ m+=cue(700,620,"say it aloud: 'the fee is quoted from distance and rain'; no single subject, so a service",H.orange,{st:7,w:280});
+ m+=cue(1300,560,"a fact in the past tense; commands can be refused, facts cannot",H.orange,{st:8,w:250});
+ m+=cue(560,470,"folders named by meaning, never by technical type",H.purple,{st:9});
+ m+=quest(560,340,"Rule 2: cancellation is free for 60 seconds after placing. Rule 4: a rider never carries more than 2 orders. Which block holds each, and who asks?",{id:"a-q",st:10,w:480});
+ m+=answer(430,520,"Rule 2 lives in Order.cancel(now): the root knows placedAt and refunds or does not. Rule 4 lives in the Rider aggregate; the RiderMatcher service asks rider.canTake() before assigning and never enforces the rule itself.",{id:"a-ans",st:11,w:520});
+ m+=hist(350,290,900,"Where the toolbox came from",[["1994","Gamma, Helm, Johnson, Vlissides","Design Patterns: Observer, the publisher and subscriber behind domain events","n"],["2003","Evans, the blue book","Entities, value objects, aggregates, services, modules, factories, repositories; the navigation map on p. 65","teal"],["2013","Vernon, the red book","Domain events as a first-class block; small aggregates; reference other aggregates by identity; eventual consistency outside the boundary","orange"],["2015","Evans, DDD Reference","Free one-page summaries of every pattern; where Partnership and Big Ball of Mud were added","green"]],{id:"a-hist",st:12,note:"the curriculum credits domain events to Vernon 2013 (LG 1-3) and everything else to Evans 2003"});
+ m+=g("a-anims",A,"anims");
+ screen({ch:"A",kick:"one picture",h2:"The whole ordering system, with every block in its place",
+  scene:{w:1600,h:900,svg:sv(1600,900,m),stages:[
+   {cap:"One picture holds the entire tactical toolbox around order #88213. We zoom into each part, then come back out."},
+   {focus:["a-agg","a-lock"],cap:"The Order is an aggregate: a glass box around everything that one rule needs at once, with a single door. The door is the root.",anim:["a-glass"],def:["Aggregate","a group of objects saved and changed together because one rule needs all of them at once, behind one root","a database table, a class hierarchy, or a microservice; it is a boundary around one rule"]},
+   {focus:["a-vo1","a-vo2","a-vo3","a-vo4"],cap:"Inside the box: lines, address, money. Value objects, compared by their values. Swap one for an equal one and nothing changes.",pad:60,def:["Value object","a description compared by its values, immutable, replaceable by an equal one","a thing the business tracks by identity; two equal addresses are the same address"]},
+   {focus:["a-lock","a-agg"],cap:"A command arrives after acceptance: AddLine(). It reaches the door and the root refuses it. Commands can be refused; that is the whole safety story.",anim:["a-cmdtok","a-lockg"],pad:60,def:["Aggregate root","the one object outside callers may talk to; every change passes through it and it may refuse","a parent class or a foreign key; it is the guard of the rule"]},
+   {focus:["a-agg","a-rider","a-string"],cap:"Ravi is outside. He has his own rule (at most 2 orders) so he is his own aggregate; the Order holds only his id. Vernon's rule: one aggregate per transaction, others by identity.",anim:["a-str"],pad:40,def:["Reference by identity","the Order keeps riderId, never the Rider object, so each aggregate is saved on its own","a join or a nested object; nesting would lock two aggregates in one transaction"]},
+   {focus:["a-phone","a-factory"],cap:"Factory: the cart rides the conveyor through four gates. One cart fails 'items on menu' and drops into the refusal chute. No half-built Order ever exists.",anim:["a-cart","a-cart2"],pad:50,def:["Factory","a named creation that checks the rules of assembly and returns a valid aggregate, or refuses","a constructor with more arguments, or anything to do with persistence"]},
+   {focus:["a-repo"],cap:"Repository: a shelf. byId(88213) lifts the whole box off; save() puts it back as one unit. The database behind the shelf is never seen.",anim:["a-box"],pad:50,def:["Repository","a collection-like interface that returns a whole aggregate by its id and stores it back, hiding the storage","a DAO per table or a query bag; one per aggregate root, none for lines or Money"]},
+   {focus:["a-service","a-agg","a-rider"],cap:"Domain service: the delivery fee needs the Order, the rider's position and the weather. Three inputs flow into one stateless machine; ₹35 comes out.",anim:["a-t1","a-t2","a-t3","a-fee"],pad:30,def:["Domain service","a stateless operation in the domain language that needs more than one aggregate to answer","a 'manager' class holding all the logic, or an application service that talks to the database"]},
+   {focus:["a-event"],cap:"Domain event: the restaurant accepts at 10:03:40. A ripple leaves the box and three subscribers act. The Order never learns who listened.",anim:["a-rip","a-e1","a-e2","a-e3"],pad:40,def:["Domain event","an immutable fact in the past tense, raised by an aggregate, delivered to whoever subscribed","a command (which can be refused), a log line, or a database trigger"]},
+   {focus:["a-mod"],cap:"Modules: dashed neighbourhoods named in the language, ordering, pricing, dispatch. Grouping by meaning, never by technical type.",zoom:false,keep:["a-mod"],def:["Module","a named grouping of blocks that belong to one part of the language, so one rule lives in one place","a folder called services or repositories; that scatters one rule across four folders"]},
+   {cap:"Try it before the camera moves: two rules from the world, two homes to find.",dimall:true,focus:["a-q"],pad:140},
+   {focus:["a-ans","a-agg","a-rider","a-service"],cap:"Rule 2 is the root's job; rule 4 belongs to the Rider, and the matcher asks before it acts. A service that enforces another aggregate's rule is the first leak to look for in a review.",pad:30},
+   {cap:"Where the toolbox came from: four dates, three books, and the one block the curriculum credits to Vernon rather than Evans.",dimall:true,focus:["a-hist"],pad:60},
+   {cap:"Read it as one sentence: a factory makes an aggregate whose root guards its values; a shelf keeps it; a machine computes across aggregates; an event announces; modules name the neighbourhoods."}]},
+  study:`<div class="card"><h4>Domain service vs application service</h4><table><tr><th>Domain service</th><th>Application service</th></tr><tr><td>Business language: quote a fee, match a rider</td><td>Use-case language: PlaceOrder, CancelOrder</td></tr><tr><td>Pure domain logic, no transactions</td><td>Loads aggregates, calls the domain, saves, publishes</td></tr><tr><td>Domain layer</td><td>Application layer, one per use case</td></tr></table></div>
+  <div class="card"><h4>Repository vs DAO</h4><table><tr><th>Repository</th><th>DAO</th></tr><tr><td>Returns whole aggregates</td><td>Returns rows</td></tr><tr><td>byId, openOrdersFor(customer)</td><td>selectByStatusAndDate</td></tr><tr><td>One per aggregate root</td><td>One per table</td></tr></table></div>
+  <div class="card"><h4>Gotchas</h4><ul><li>An OrderService with 40 methods and an Order with only getters means the rules leaked out: the anemic model (Fowler 2003).</li><li>A repository for OrderLine lets the inside change without the root, so ₹435 can stop equalling the sum.</li><li>Money and Address need no factory; a factory earns its name only when assembly has rules.</li></ul></div>
+  <div class="card"><h4>Lineage <span class="conf est">established</span></h4><p class="src">Evans 2003 ch. 5 (services, modules), ch. 6 (aggregates, factories, repositories), the navigation map on p. 65; Vernon 2013 ch. 8 (domain events), ch. 10 to 12. Curriculum LG 1-3, LG 1-4.</p></div>
+  <div class="card"><h4>History worth telling the room</h4><p>Evans wrote the blue book in 2003 after a decade of consulting on complex business software; the aggregate chapter was the part most teams got wrong for the next ten years, which is why Vernon's 2013 book spends three essays on it: model true invariants, design small aggregates, reference by identity, and use eventual consistency outside the boundary. Domain events were not a block in 2003; Vernon made them one, and the curriculum follows him.</p></div>
+  <div class="card"><h4>Exam corner · Block A</h4>
+  ${quiz("Which statement about a domain service is correct?",[["It holds the state of the aggregates it works on, so callers need not load them","A service is stateless; state belongs to aggregates."],["It is the only place where business rules may live, so aggregates stay thin","Most rules live in aggregates; services are the exception."],["It encapsulates an operation no single entity can own, and it is stateless","Curriculum LG 1-3 wording."],["It replaces repositories for complex queries that cross several aggregates","Queries are the repository's job."]],2,"LG 1-3: services encapsulate independent functions that cannot be allocated to individual entities, decouple functionality from state and should be stateless.")}
+  ${quiz("A rider's current GPS position changes every 5 seconds. For the Dispatch model, the position is best modelled as:",[["An entity with its own repository, since each reading has a timestamp","Nobody looks up a position by id."],["A domain event raised every 5 seconds to every subscriber","Possible but wasteful; an event is for facts the business cares about."],["A domain service that returns the latest reading on demand","A service computes; it does not hold data."],["A value object the Rider holds and replaces on each update","Position is compared by value; a new one replaces the old; no identity."]],3,"Positions are values. The Rider entity holds the current one; swapping it for an equal one changes nothing.")}
+  ${quiz("OrderLineRepository.findByOrderId(...) exists in a codebase. What does its existence tell you?",[["Lines can change without the Order root, so the total rule can break","One repository per aggregate root, never per inner entity."],["The Order aggregate was correctly split into smaller aggregates for performance","Lines are not aggregates; they have no life of their own."],["It is required because lines are value objects and value objects need lookup","Value objects never get repositories."],["It improves the ubiquitous language by naming lines as a first-class concept","It introduces a term no domain expert uses."]],0,"A repository per inner entity means the inside of the boundary can be fetched and changed without the root, so the invariant (total = sum of lines) can be broken.")}
+  ${quiz("Which pair is correctly matched?",[["Factory: brings an existing aggregate back by its identity","That is the repository."],["Domain event: a request that the aggregate may refuse","That is a command."],["Module: a grouping of blocks by meaning in the ubiquitous language","Evans ch. 5."],["Repository: assembles a valid aggregate from raw inputs","That is the factory."]],2,"Factory creates, repository keeps and finds, event announces, module groups by meaning.")}
+  <p><b>Examiner question (oral style).</b> "Explain how the building blocks of tactical design relate to each other." Aggregates group entities and value objects under one root that guards invariants; factories create aggregates and repositories persist and retrieve them, both only via the root; services hold stateless operations spanning aggregates, events publish facts out of them, and modules group all of this by meaning. <span class="conf est">LG 1-4</span></p></div>`});
+ SC[SC.length-1].steps=SC[SC.length-1].scene.stages.map(s=>s.cap);
+})();
+
+/* widget: block sorter */
+screen({ch:"A",kick:"apply it",h2:"Which block holds this? Sort twelve lines from the order",lead:"Pick a line, then the bucket. A wrong bucket answers back with the question you should have asked.",
+ steps:["Twelve lines, eight buckets. Nothing here needs code; every answer comes from the question each block answers."],
+ widget:el=>sorter(el,[
+  ["Delivery address: street, pin, lat and long, compared by value",1,"No identity, compared by value, replaceable. Value object.","Does the business tell two identical addresses apart? No."],
+  ["Order #88213, tracked from Placed to Delivered",0,"Identity plus a lifecycle. Entity, and the root of its aggregate.","It has an id the business uses and it changes over time."],
+  ["Rule: items cannot change after the restaurant accepts",2,"The invariant lives inside the aggregate and the root enforces it.","Which object says no to addLine()? The root."],
+  ["Compute the delivery fee from distance, rain and restaurant tier",3,"Three aggregates feed one answer, no single owner. Domain service.","Say it aloud: who is the subject of the sentence?"],
+  ["OrderPlaced at 10:02:10, cannot be undone",4,"Past tense, immutable, others subscribe. Domain event.","Can it be refused? No. Then it is not a command."],
+  ["Find Order #88213 by id and save it back as one unit",5,"Collection-like access by identity, hides storage. Repository.","Who hands you a whole aggregate back? The shelf."],
+  ["Build a valid Order from a Cart and an Address, refuse if the cart is empty",6,"Assembly has rules of its own. Factory.","Creation with rules gets a name."],
+  ["Group Order, OrderLine, Cart, PlaceOrder and OrderPlaced together",7,"Grouping by meaning in the language. Module.","Is this about packaging code, or about a rule?"],
+  ["Rider Ravi, identity RD-7718, at most 2 orders at once",0,"Own identity, own rule, own lifecycle. Entity and root of the Rider aggregate.","He has his own id and his own rule."],
+  ["Money ₹435 with currency INR",1,"Compared by value, immutable, replaceable. Value object.","Does the business give money an id? No."],
+  ["Match the nearest free rider to an accepted order",3,"Needs Orders and Riders at once. Domain service (RiderMatcher).","Which single aggregate could own matching? None."],
+  ["RiderAssigned, a fact Dispatch tells Ordering about",4,"Past tense fact crossing a boundary. Domain event.","Dispatch publishes, Ordering subscribes."]],
+  [["Entity","teal"],["Value object","teal"],["Aggregate invariant","pink"],["Domain service","orange"],["Domain event","orange"],["Repository","green"],["Factory","green"],["Module","purple"]])
+ ,study:`<div class="card"><h4>If the room gets one wrong most</h4><p>Usually the fee calculator (people put it in Order) and the GPS position (people make it an entity). Both errors come from thinking in tables and classes rather than in rules.</p></div>`});
+
+screen({ch:"A",kick:"exercise 1",h2:"Exercise 1: the rail ticket toolbox",lead:"About 25 minutes. A second world, so the blocks must travel.",
+ steps:["Open exercise file 1. Every answer is a letter. Paste your answers as a line like 1c 2a 3b when done."],
+ draw:()=>sv(1180,300,`<foreignObject x="0" y="0" width="1180" height="300"><div xmlns="http://www.w3.org/1999/xhtml" class="ex"><h3>Exercise 1 · Which block holds this?</h3><p>World: train ticket booking, IRCTC-shaped. Twelve situations, a class diagram with planted errors, a state diagram with a wrong transition, a decision tree to complete, and an exam block.</p><p>File: <b>ex1-toolbox.md</b> · Answers as letters only · 25 minutes</p></div></foreignObject>`)});
+</script>
+</content>
+</invoke>
+
+<script>
+/* ================= SCENE B: the hexagon city ================= */
+(function(){
+ let m="",A="";
+ // inset 1: four ways ladder + curve
+ let fw=`<rect x="40" y="40" width="520" height="290" rx="16" fill="var(--bg2)" stroke="${H.orange.b}" stroke-width="2"/>`+T(60,70,"FOUR WAYS TO HOLD THE 60-SECOND CANCEL RULE",{fs:12,b:1,c:H.orange.b});
+ const ways=[["Smart UI","in the Cancel button","pink","phone"],["Transaction Script","cancelOrder() procedure","orange","code"],["Table Module","OrderTable.cancel(id)","blue","db"],["Domain Model","Order.cancel(now)","green","clipboard"]];
+ ways.forEach((w,i)=>{fw+=`<rect x="${60+i*124}" y="86" width="114" height="74" rx="10" fill="${H[w[2]].s}"/>`+icon(w[3],80+i*124,92,22,{c:"#fff",ink:"#fff",fill:"rgba(255,255,255,.3)"})+T(117+i*124,116,String(i+1),{a:"middle",fs:16,b:1,c:"#fff"})+TL(117+i*124,136,wrap(w[0],14).slice(0,1),{a:"middle",fs:11,b:1,c:"#fff"})+TL(117+i*124,150,wrap(w[1],20).slice(0,1),{a:"middle",fs:9,c:"#fff"})});
+ fw+=`<path d="M80 310V180M80 310H540" stroke="${H.fg2}" stroke-width="1.5"/>`+T(84,178,"effort per new rule",{fs:9.5,c:H.fg2})+T(538,322,"complexity of the rules",{a:"end",fs:9.5,c:H.fg2})+`<path id="b-curve1" class="glow" d="M80 290 C 220 280, 340 230, 520 180" fill="none" stroke="${H.orange.s}" stroke-width="3"/>`+`<path id="b-curve2" class="glow" d="M80 240 C 220 238, 340 232, 520 222" fill="none" stroke="${H.green.s}" stroke-width="3"/>`+T(470,172,"scripts",{fs:10.5,b:1,c:H.orange.b})+T(470,215,"domain model",{fs:10.5,b:1,c:H.green.b})+`<circle cx="330" cy="235" r="5" fill="${H.pink.s}"/>`+T(330,258,"crossing: a judgement",{a:"middle",fs:9.5,b:1,c:H.pink.b});
+ m+=g("b-ways",fw);
+ // inset 2: layered stack with the wrong arrow
+ let ly=`<rect x="1040" y="40" width="520" height="290" rx="16" fill="var(--bg2)" stroke="${H.orange.b}" stroke-width="2"/>`+T(1060,70,"EVANS' LAYERS, AND THE ONE WRONG ARROW",{fs:12,b:1,c:H.orange.b});
+ [["User interface","customer app","blue"],["Application","CancelOrder","orange"],["Domain","Order, OrderRepository","teal"],["Infrastructure","PostgresOrderRepository, Razorpay",""]].forEach((l,i)=>{const c=l[2]?H[l[2]]:H.n;ly+=`<rect x="1100" y="${84+i*58}" width="400" height="44" rx="8" fill="${c.s}"/>`+T(1120,84+i*58+27,l[0],{fs:13,b:1,c:"#fff"})+T(1480,84+i*58+27,l[1],{a:"end",fs:11,c:"#fff"})});
+ ly+=`<path d="M1300 130v10M1300 188v10" stroke="#fff" stroke-width="2"/>`+`<g id="b-wrong" class="pulse"><path d="M1300 246v10" stroke="${H.red}" stroke-width="5"/><path d="M1293 252l7 7 7-7" fill="none" stroke="${H.red}" stroke-width="4"/></g>`+T(1300,318,"domain calling infrastructure: the Order now depends on a driver",{a:"middle",fs:10.5,b:1,c:H.red});
+ m+=g("b-layers",ly);
+ // hexagon core
+ const cx=800,cy=560,r=200;const hex=[...Array(6)].map((_,i)=>{const a=Math.PI/3*i+Math.PI/6;return [cx+r*Math.cos(a),cy+r*Math.sin(a)]});
+ let hx=`<path id="b-hex" class="shake" d="${hex.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ")}Z" fill="${H.teal.t}" stroke="${H.teal.b}" stroke-width="3"/>`+T(cx,cy-60,"THE INSIDE",{a:"middle",fs:12,b:1,c:H.teal.b})+node(cx-130,cy-40,260,52,{title:"Order aggregate",sub:"the 60-second rule lives here",icon:"clipboard",c:H.teal,fs:14})+node(cx-130,cy+24,260,52,{title:"CancelOrder use case",sub:"load, call order.cancel(now), save, publish",icon:"flag",c:H.teal,fs:13})+T(cx,cy+115,"no framework imports, no SQL, no HTTP",{a:"middle",fs:11.5,c:H.fg2,it:1});
+ m+=g("b-core",hx);
+ // ports: sockets on the hexagon edge
+ const socket=(x,y,c,label,id)=>`<g id="${id}"><rect x="${x-46}" y="${y-22}" width="92" height="44" rx="8" fill="${c.s}" stroke="#fff" stroke-width="2"/><rect x="${x-10}" y="${y-8}" width="20" height="16" rx="3" fill="#fff"/>${TL(x,y+35,wrap(label,18).slice(0,2),{a:"middle",fs:10.5,b:1,c:c.b,lh:12})}</g>`;
+ m+=g("b-pin",socket(600,560,H.orange,"port: CancelOrder","b-p1"));
+ m+=g("b-pout",socket(1000,490,H.green,"port: OrderRepository","b-p2")+socket(1000,630,H.green,"port: PaymentGateway","b-p3"));
+ // driving adapters
+ let dr=T(230,380,"DRIVING ADAPTERS: the world asks",{a:"middle",fs:12,b:1,c:H.orange.b})+node(60,410,330,54,{title:"REST controller",sub:"POST /orders/88213/cancel",icon:"code",c:H.orange,fs:13})+node(60,490,330,54,{title:"WhatsApp bot",sub:"'cancel my order' at 10:02:50",icon:"phone",c:H.orange,fs:13})+node(60,570,330,54,{title:"Agent desk",sub:"support agent clicks Cancel",icon:"person",c:H.orange,fs:13})+node(60,650,330,54,{title:"BDD scenario runner",sub:"Given, When, Then as a test adapter",icon:"check",c:H.blue,fs:13,id:"b-bdd"});
+ m+=g("b-driving",dr);
+ A+=mp("b-dp1","M390 437 L470 500 L552 560")+mp("b-dp2","M390 517 L470 540 L552 560")+mp("b-dp3","M390 597 L470 580 L552 560")+mp("b-dp4","M390 677 L470 620 L552 560")+P.token("b-d1",H.orange,"cancel")+P.token("b-d2",H.orange,"cancel")+P.token("b-d3",H.orange,"cancel")+P.token("b-d4",H.blue,"test")+P.motion("b-d1","b-dp1",1.4)+P.motion("b-d2","b-dp2",1.6)+P.motion("b-d3","b-dp3",1.8)+P.motion("b-d4","b-dp4",1.6);
+ // driven adapters
+ let dn=T(1370,380,"DRIVEN ADAPTERS: the inside needs",{a:"middle",fs:12,b:1,c:H.green.b})+node(1210,410,330,54,{title:"Postgres repository",sub:"SQL inside, implements OrderRepository",icon:"db",c:H.green,fs:13,id:"b-pg"})+node(1210,490,330,54,{title:"In-memory repository (tests)",sub:"same port, no database",icon:"box",c:H.green,fs:13,id:"b-mem"})+node(1210,600,330,54,{title:"Razorpay client",sub:"implements PaymentGateway.refund",icon:"money",c:H.green,fs:13})+node(1210,680,330,54,{title:"Twilio SMS client",sub:"implements Notifier",icon:"mail",c:H.green,fs:13});
+ m+=g("b-driven",dn);
+ // dependency arrows (all inward), drawn as .draw paths
+ let dep="";[["M1210 437 L1050 490","b-a1"],["M1210 517 L1050 495","b-a2"],["M1210 627 L1050 632","b-a3"],["M1210 707 L1050 640","b-a4"],["M390 437 L552 555","b-a5"],["M390 677 L552 565","b-a6"]].forEach(p=>{dep+=`<path id="${p[1]}" class="draw" d="${p[0]}" fill="none" stroke="${H.fg}" stroke-width="2.5" marker-end="url(#arr)"/>`});
+ dep+=`<path id="b-a7" class="draw" d="M960 490 L905 520" fill="none" stroke="${H.fg}" stroke-width="2.5" marker-end="url(#arr)"/>`+`<path id="b-a8" class="draw" d="M960 630 L905 600" fill="none" stroke="${H.fg}" stroke-width="2.5" marker-end="url(#arr)"/>`+`<path id="b-a9" class="draw" d="M646 560 L690 560" fill="none" stroke="${H.fg}" stroke-width="2.5" marker-end="url(#arr)"/>`;
+ m+=g("b-deps",dep);
+ // CQRS lanes
+ let cq=`<rect x="440" y="790" width="720" height="90" rx="14" fill="var(--bg2)" stroke="${H.green.b}" stroke-width="2"/>`+T(800,815,"READ MODEL: OrderTracking row",{a:"middle",fs:12,b:1,c:H.green.b})+`<rect x="470" y="828" width="660" height="36" rx="6" fill="#fff"/>`+T(800,851,"88213  ·  picked up  ·  Ravi K.  ·  ETA 10:36  (one query, no rules, 40 reads a minute)",{a:"middle",fs:12,b:1,c:H.ink})+T(360,905,"",{fs:1});
+ cq+=mp("b-q1","M800 760 L800 790")+T(830,780,"FoodPickedUp event, then a projector updates the row",{fs:10.5,c:H.fg2})+icon("phone",1240,790,50,{c:H.blue.s,ink:H.fg,fill:"var(--bg2)"})+T(1265,860,"'where is my food?'",{a:"middle",fs:11,b:1})+T(1265,874,"reads the row, never the aggregate",{a:"middle",fs:9.5,c:H.fg2});
+ m+=g("b-cqrs",cq);
+ A+=mp("b-qp","M1240 820 L1160 846")+P.token("b-q",H.blue,"read")+P.motion("b-q","b-qp",1.2)+P.token("b-ev",H.orange,"ev")+P.motion("b-ev","b-q1",1);
+ // BDD card
+ m+=g("b-bddcard",`<rect x="640" y="100" width="320" height="130" rx="12" fill="#fff" stroke="${H.blue.s}" stroke-width="2"/>`+T(660,126,"Scenario: cancel within 60 seconds",{fs:12,b:1,c:H.ink})+T(660,150,"Given an order placed 40 seconds ago",{fs:11.5,c:H.ink})+T(660,170,"When the customer cancels",{fs:11.5,c:H.ink})+T(660,190,"Then the cancellation is free",{fs:11.5,c:H.ink})+T(660,210,"And the order is Cancelled",{fs:11.5,c:H.ink})+T(800,252,"every noun and verb is from the ubiquitous language",{a:"middle",fs:10.5,c:H.blue.b,it:1}));
+ // cues
+ m+=cue(60,340,"scripts are cheap early; the model is cheap later; where they cross is a judgement",H.orange,{st:1,w:300});
+ m+=cue(1060,335,"keep the layers, invert this one arrow",H.pink,{st:2});
+ m+=cue(640,700,"the inside owns the ports: interfaces in its words",H.teal,{st:"3,5"});
+ m+=cue(60,730,"three voices, one port, same use case",H.orange,{st:4});
+ m+=cue(1210,560,"swap the adapter, the inside never notices",H.green,{st:6});
+ m+=cue(640,735,"every arrow points inward: adapters depend on ports, ports belong to the inside",H.green,{st:7,w:320});
+ m+=cue(440,765,"split only where read shape and write shape fight",H.green,{st:8});
+ m+=cue(640,262,"BDD arrives from the outside, DDD from the inside; the words are shared",H.blue,{st:9,w:320});
+ A+=mp("b-ip","M1140 300 L990 440")+`<g id="b-imp" class="token"><rect x="-58" y="-13" width="116" height="26" rx="13" fill="${H.red}" stroke="#fff" stroke-width="2"/><text y="4" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">import postgres</text></g>`+P.motion("b-imp","b-ip",1.1);
+ m+=quest(560,330,"Product wants a Telegram bot for cancellations by Friday. Finance wants a monthly refund report. What changes inside the hexagon for each?",{id:"b-q",st:10,w:480});
+ m+=answer(440,330,"Telegram: one more driving adapter on the same CancelOrder port; nothing inside changes. The report: a read model fed by RefundIssued events; the Order aggregate never serves a report.",{id:"b-ans",st:11,w:520});
+ m+=hist(350,290,900,"Where the hexagon came from",[["2002","Fowler, PoEAA","Transaction Script, Table Module, Domain Model, and the effort-against-complexity sketch","orange"],["2003","Evans, blue book","Layered architecture for the model; Smart UI named as the anti-pattern and allowed for simple work","teal"],["2005","Cockburn","'Hexagonal architecture', his own name for it: ports and adapters; the hexagon was chosen so it would not look like layers","orange"],["2006","North","Introducing BDD: Given, When, Then in the business language, outside-in","blue"],["2008 to 2012","Palermo, Dahan, Martin","Onion (2008), Clarified CQRS (2009), Clean Architecture (2012): the same inward rule, drawn three more ways","green"]],{id:"b-hist",st:12,note:"the curriculum cites Cockburn's page as retrieved in 2012; the article itself is from 2005"});
+ m+=g("b-anims",A,"anims");
+ screen({ch:"B",kick:"one picture",h2:"The hexagon city: where the Order lives so nothing outside can touch it",
+  scene:{w:1600,h:900,svg:sv(1600,900,m),stages:[
+   {cap:"One city. The Order lives in the hexagon at the centre; everything that talks to it plugs into a socket. Two insets at the top explain why it is drawn this way."},
+   {focus:["b-ways"],cap:"Four ways to hold the same rule. Smart UI in a button, a script per use case, a class per table, or a model that decides. Fowler's curve: scripts win early, the model wins once rules compound.",anim:["b-curve1","b-curve2"],pad:40,def:["Domain model (Fowler)","an object model of the business that holds both the data and the behaviour of each rule","a database schema with getters; that is a table module wearing objects"]},
+   {focus:["b-layers"],cap:"Evans' four layers isolate the domain, but leave one wrong arrow: the domain calling infrastructure. Change the database and the Order changes.",anim:["b-wrong"],pad:40,def:["Layered architecture","user interface, application, domain, infrastructure, each calling the one below","three-tier (web, app, db); the application layer and the domain layer are different things"]},
+   {focus:["b-core"],cap:"The inside: the Order aggregate and the CancelOrder use case. No framework, no SQL, no HTTP. Watch what happens when someone tries to import a database driver into it.",anim:["b-imp","b-hex"],pad:60,def:["Ports and adapters","the model in the centre, interfaces it owns at its edge, adapters outside, every dependency pointing inward","a rule about six sides; the hexagon is a drawing habit"]},
+   {focus:["b-driving","b-pin"],cap:"Driving adapters: three ways the world asks for a cancel, and a BDD runner as a fourth. All four plug into one port, CancelOrder.",anim:["b-d1","b-d2","b-d3","b-d4"],pad:40,def:["Driving adapter","something outside that asks the inside to do a use case: a controller, a bot, a test runner","a place for rules; it translates a request and nothing more"]},
+   {focus:["b-pout","b-core"],cap:"Driven ports: OrderRepository and PaymentGateway are interfaces the inside owns, written in its own words. The inside never knows who implements them.",pad:60,def:["Port","an interface the inside owns, named in its own language (byId, refund)","an interface named after a technology (findRows, httpPost); that is a leak with an interface keyword"]},
+   {focus:["b-pout","b-driven"],cap:"Driven adapters implement the ports from outside. Swap Postgres for the in-memory repository and the Order is tested with no database at all.",anim:["b-mem"],pad:40,def:["Driven adapter","an outside implementation of a port: Postgres, Razorpay, an in-memory fake for tests","test code of a different kind; the fake is an adapter exactly as Postgres is"]},
+   {focus:["b-driving","b-core","b-driven","b-pin","b-pout","b-deps"],cap:"The dependency rule, drawn: every arrow points inward. Adapters depend on ports, ports belong to the inside, the inside depends on nothing. That is the layered picture with its one arrow inverted.",anim:["b-a1","b-a2","b-a3","b-a4","b-a5","b-a6","b-a7","b-a8","b-a9"],pad:30,def:["Dependency rule","source code dependencies point inward only; nothing inside names anything outside","a deployment rule; it is about imports, not servers"]},
+   {focus:["b-cqrs","b-core"],cap:"CQRS: the write side is the hexagon; the read side is a flat tracking row built from events. Priya's 'where is my food?' reads the row forty times a minute and never touches the aggregate.",anim:["b-ev","b-q"],pad:30,def:["CQRS","one model for commands that change state, a different and simpler one for queries that only read","event sourcing, and not a mandate; split only where read and write shapes fight"]},
+   {focus:["b-bddcard","b-bdd"],cap:"BDD: a Given-When-Then in the language of the order, run as a test adapter. If the scenario needs a word the model lacks, the model is missing a concept.",pad:60,def:["BDD","examples in Given-When-Then using the business's words, checked automatically, written from the outside in","a replacement for the model; the scenario is the acceptance test, the aggregate makes it pass"]},
+   {cap:"Try it: two requests land on Monday. Decide what changes inside the hexagon before the camera shows it.",dimall:true,focus:["b-q"],pad:140},
+   {focus:["b-ans","b-driving","b-cqrs","b-core"],cap:"A new voice is a new driving adapter; a new report is a new read model. Neither touches the Order. If a request forces a change inside the hexagon, it is a rule change, and only then.",pad:30},
+   {cap:"Where the hexagon came from: five dates. The idea is older than the names, and the names are what the exam asks for.",dimall:true,focus:["b-hist"],pad:60},
+   {cap:"The whole city again: the model in the centre, ports on the edge, adapters outside, reads on a separate lane, scenarios plugging in from the left."}]},
+  study:`<div class="card"><h4>Layered vs ports and adapters</h4><table><tr><th></th><th>Layered (Evans 2003)</th><th>Ports and adapters (Cockburn 2005)</th></tr><tr><td>Who owns the repository interface</td><td>Often infrastructure</td><td>The inside, always</td></tr><tr><td>Direction</td><td>Downward, so domain can touch infrastructure</td><td>Inward only</td></tr><tr><td>Testing the Order</td><td>Database or heavy mocks</td><td>In-memory adapter</td></tr><tr><td>Onion, Clean</td><td colspan="2">Same family, different drawings (Palermo 2008, Martin 2012)</td></tr></table></div>
+  <div class="card"><h4>Three things people conflate</h4><table><tr><th>CQRS</th><th>Event sourcing</th><th>Eventual consistency</th></tr><tr><td>Two models, writes and reads</td><td>Store events instead of state</td><td>The read row lags the write</td></tr><tr><td>Dahan 2009, Fowler 2011</td><td>Optional, never required</td><td>Accept it, or do not split</td></tr></table></div>
+  <div class="card"><h4>The four ways, when each wins</h4><p>Smart UI for a throwaway with three rules (Evans allows it). Transaction script for a reporting screen. Table module where the schema is the model. Domain model where rules compound, which is an ordering core with 40+ rules. The curriculum asks you to argue this (LG 3-4), not to pick the model every time.</p><p class="src">Fowler, PoEAA 2002, ch. 2 and 9; Evans 2003 ch. 4; Cockburn 2005; Stenberg 2015 (BDD outside-in, DDD inside-out). <span class="conf est">established</span></p></div>
+  <div class="card"><h4>History worth telling the room</h4><p>Cockburn published "Hexagonal architecture" in 2005 and said later that he picked the hexagon only so the drawing would not look like a layered diagram; "ports and adapters" was his preferred name. Onion (Palermo 2008) and Clean (Martin 2012) are the same inward rule drawn again. CQRS was clarified by Dahan in 2009 as a simple split of reads from writes, long before it got tangled with event sourcing in people's minds.</p></div>
+  <div class="card"><h4>Exam corner · Block B</h4>
+  ${quiz("In a ports-and-adapters architecture, which statement is true of a port?",[["It is an interface owned by the outside adapter so the core can call it safely","The adapter implements the port; it does not own it."],["It is another name for a REST endpoint exposed by the application","An endpoint is one adapter, not the port."],["It is a layer that sits between the application and the domain","Ports sit at the edge of the core, not between its parts."],["It is an interface owned by the application core, implemented by adapters","Dependencies point inward: the core defines the contract."]],3,"The core owns its ports. Driving ports are how the world calls in; driven ports are what the core needs. Adapters on both sides implement them.")}
+  ${quiz("Which is the main difference between a layered architecture and a ports-and-adapters architecture?",[["Layered has four layers, hexagonal has six, one per side of the hexagon","The hexagon is a drawing convention, not a count."],["Layered lets the domain depend on infrastructure; hexagonal points all arrows inward","LG 4-1 wording: explain the differences."],["Ports and adapters forbid an application layer, so use cases live in the controllers","It keeps use cases in the core."],["Layered architecture cannot be used with DDD, which is why Evans never describes it","Evans himself describes it."]],1,"Same layers, one inverted arrow: the domain defines the repository interface and infrastructure implements it.")}
+  ${quiz("A team adopts CQRS for the whole food-delivery platform, including a 200-row admin table of restaurant partners. What is the most likely consequence?",[["Faster writes everywhere, since every write no longer waits for a read","CQRS is about shape, not raw speed."],["Event sourcing becomes mandatory for every aggregate on the platform","It never is."],["The ubiquitous language improves because reads and writes get separate names","Unrelated."],["Needless complexity where read and write shapes already agree","Split only where the two shapes fight."]],3,"CQRS pays off where the read model and write model want different shapes. A flat admin table wants the same shape for both.")}
+  ${quiz("The 48-hour refund rule exists in the Cancel button handler of the agent desktop app and, slightly differently, in the mobile app. By Evans' name this is:",[["Smart UI","Rules in screens, copied per screen, drifting apart."],["Table Module","That would be one class per table."],["Transaction Script","One procedure per use case behind the screens."],["Anemic Domain Model","Objects with getters only; related but not this."]],0,"Evans 2003 ch. 4 names Smart UI and allows it for simple projects; drift between screens is its known cost.")}
+  <p><b>Examiner question.</b> "How does BDD relate to the ubiquitous language?" Scenarios are written with the language's terms, so they double as living documentation of the model; BDD arrives from the user interface inward and DDD from the model outward, and the shared words are where they meet. <span class="conf est">LG 4-2</span></p></div>`});
+ SC[SC.length-1].steps=SC[SC.length-1].scene.stages.map(s=>s.cap);
+})();
+
+/* widget: hexagon builder */
+screen({ch:"B",kick:"apply it",h2:"Build the hexagon: place nine things from the cancel flow",lead:"Pick an item, then its zone. The dependency rule decides every answer.",
+ steps:["Nine items, four zones. Ask of each: does it belong to the inside, is it a contract the inside owns, or does it talk to a real outside thing?"],
+ widget:el=>sorter(el,[
+  ["Order aggregate with the 60-second rule",0,"The rule itself. Inside.","Does it import any framework? It must not."],
+  ["CancelOrder use case: load, call order.cancel, save, publish",0,"The application service lives in the core too.","It orchestrates the model; it knows no HTTP and no SQL."],
+  ["OrderRepository interface with byId and save",1,"A contract the inside owns and the outside implements. Driven port.","Who defines the method names? The inside, in its language."],
+  ["PaymentGateway interface: refund(orderId, money)",1,"The inside needs refunds; it names the contract. Driven port.","An interface written in the domain's words."],
+  ["REST controller handling POST /orders/88213/cancel",2,"Translates HTTP into a call on the use case. Driving adapter.","Who starts the conversation? The world does."],
+  ["WhatsApp bot that understands 'cancel my order'",2,"A second way in, same port. Driving adapter.","Another voice asking the same thing."],
+  ["PostgresOrderRepository with SQL inside",3,"Implements the repository port against a database. Driven adapter.","It depends on the port, never the reverse."],
+  ["Razorpay HTTP client that issues refunds",3,"Implements the PaymentGateway port. Driven adapter.","Vendor code stays outside."],
+  ["In-memory OrderRepository used by the unit tests",3,"Also a driven adapter; tests swap it in without touching the core.","Same port, cheaper implementation."]],
+  [["Inside (core)","teal"],["Port (contract the core owns)","orange"],["Driving adapter (the world asks)","blue"],["Driven adapter (the core needs)","green"]],{hint:"Pick an item, then the zone it lives in."})
+ ,study:`<div class="card"><h4>The one that catches people</h4><p>The in-memory repository. It feels like 'test code', but it is an adapter exactly as Postgres is, and that is why the core can be tested without a database.</p></div>`});
+
+screen({ch:"B",kick:"exercise 2",h2:"Exercise 2: the broken hexagon",lead:"About 25 minutes. Three wrong arrows are planted in a rail-booking architecture.",
+ steps:["Open exercise file 2. Find the wrong arrows, choose the right fix, then decide where CQRS earns its place."],
+ draw:()=>sv(1180,300,`<foreignObject x="0" y="0" width="1180" height="300"><div xmlns="http://www.w3.org/1999/xhtml" class="ex"><h3>Exercise 2 · Where does the model live?</h3><p>World: rail ticket booking. A layered diagram with planted dependency errors, a hexagon with empty sockets to fill, a sequence diagram to repair, a CQRS yes-or-no table, and an exam block.</p><p>File: <b>ex2-architecture.md</b> · Answers as letters only · 25 minutes</p></div></foreignObject>`)});
+
+/* ================= SCENE C: the company floor ================= */
+(function(){
+ let m="",A="";
+ // problem space strip: fields
+ const subs=[["Finding food","search","pink"],["Ordering","clipboard","blue"],["Cooking","fire","orange"],["Delivering","bike","purple"],["Paying","money","green"],["Rating","check","pink"]];
+ let ps=`<rect x="40" y="40" width="1520" height="150" rx="16" fill="none" stroke="${H.blue.b}" stroke-width="2" stroke-dasharray="10 6"/>`+T(60,66,"PROBLEM SPACE: the business as it is, whether or not software exists",{fs:12.5,b:1,c:H.blue.b});
+ subs.forEach((s,i)=>{const x=70+i*250;ps+=`<path d="M${x} 170 Q ${x+60} 90 ${x+120} 110 T ${x+230} 170 Z" fill="${H[s[2]].t}" stroke="${H[s[2]].b}" stroke-width="2"/>`+icon(s[1],x+70,100,30,{c:H[s[2]].s,ink:H.fg,fill:"var(--bg2)"})+T(x+150,150,s[0],{a:"middle",fs:13,b:1})+T(x+150,166,"subdomain",{a:"middle",fs:9.5,c:H.fg2})});
+ m+=g("c-problem",ps);
+ // four team rooms (become contexts)
+ const rooms=[["Ordering team","blue",60],["Restaurant partner team","orange",440],["Dispatch team","purple",820],["Payments team","green",1200]];
+ let rm="";rooms.forEach((r,i)=>{const x=r[2],c=H[r[1]];rm+=`<g id="c-room${i}"><rect x="${x}" y="250" width="340" height="170" rx="14" fill="${c.t}" stroke="${c.b}" stroke-width="2.5"/>`+`<rect x="${x}" y="250" width="340" height="30" rx="14" fill="${c.s}"/>`+T(x+170,270,r[0],{a:"middle",fs:13,b:1,c:"#fff"})+icon("users",x+50,300,40,{c:c.s,ink:H.fg,fill:"var(--bg2)"})+T(x+90,320,"own backlog, own standup",{fs:11,c:H.fg2})+T(x+90,338,"own deploy on Thursday",{fs:11,c:H.fg2})+`<rect x="${x+20}" y="360" width="300" height="40" rx="8" fill="var(--bg2)" stroke="${c.b}"/>`+T(x+170,385,["Ordering context","Kitchen context","Dispatch context","Payments context"][i],{a:"middle",fs:13,b:1,c:c.b})+`</g>`});
+ m+=g("c-rooms",rm);
+ // the monolith blob with cables
+ let mono=`<ellipse cx="800" cy="520" rx="230" ry="60" fill="${H.pink.t}" stroke="${H.pink.b}" stroke-width="3"/>`+T(800,512,"class Order { 47 fields }",{a:"middle",fs:20,b:1})+T(800,538,"one model, four teams, every change crosses all four",{a:"middle",fs:11.5,c:H.fg2});
+ [230,610,990,1370].forEach((x,i)=>{mono+=`<path class="draw" id="c-cable${i}" d="M${x} 420 C ${x} 470, ${700+i*60} 440, ${700+i*60} 470" fill="none" stroke="${H.pink.s}" stroke-width="4"/>`});
+ mono+=`<g id="c-meet" class="pulse"><rect x="1060" y="490" width="200" height="60" rx="10" fill="${H.pink.s}"/>`+T(1160,514,"11 coordination",{a:"middle",fs:13,b:1,c:"#fff"})+T(1160,534,"meetings a week",{a:"middle",fs:13,b:1,c:"#fff"})+`</g>`;
+ m+=g("c-mono",mono);
+ // three glass rooms: Order in three contexts
+ const cards=[["as Priya sees it","blue","person",["2 items, ₹435","Koramangala, flat 302","ETA 34 min · rider Ravi","cancel free for 60 s"]],["as the kitchen sees it","orange","store",["1 Biryani, 1 Gulab Jamun","'no onion'","prep 18 min · ticket 22","no price, no address"]],["as Ravi sees it","purple","bike",["pickup: Meghana Foods","drop: 5th Block","OTP 4471 · 2 bags","no items, no price"]]];
+ let gl="";cards.forEach((c,i)=>{const x=60+i*250,h=H[c[1]];gl+=`<g id="c-card${i}"><rect x="${x}" y="600" width="230" height="250" rx="14" fill="${h.t}" stroke="${h.b}" stroke-width="2.5" stroke-dasharray="8 5"/>`+icon(c[2],x+30,616,30,{c:h.s,ink:H.fg,fill:"var(--bg2)"})+T(x+60,628,"Order",{fs:16,b:1})+T(x+60,646,c[0],{fs:10.5,c:H.fg2})+`<rect x="${x+15}" y="665" width="200" height="110" rx="8" fill="#fff"/>`+TL(x+25,688,c[3],{fs:11.5,b:1,c:H.ink,lh:22})+T(x+115,810,"same word",{a:"middle",fs:11,b:1,c:h.b})+T(x+115,826,"different fields",{a:"middle",fs:11,c:H.fg2})+`</g>`});
+ gl+=`<path id="c-tr1" class="draw" d="M290 720 L310 720" stroke="${H.fg}" stroke-width="3"/><path id="c-tr2" class="draw" d="M540 720 L560 720" stroke="${H.fg}" stroke-width="3"/>`+`<rect x="282" y="735" width="36" height="18" rx="4" fill="${H.fg}"/>`+T(300,748,"translate",{a:"middle",fs:7.5,b:1,c:"var(--bg)"})+`<rect x="532" y="735" width="36" height="18" rx="4" fill="${H.fg}"/>`+T(550,748,"translate",{a:"middle",fs:7.5,b:1,c:"var(--bg)"});
+ m+=g("c-glass",gl);
+ // core chart target
+ let tg=`<circle cx="1230" cy="725" r="135" fill="${H.green.t}" stroke="${H.green.b}" stroke-width="2"/><circle cx="1230" cy="725" r="90" fill="${H.orange.t}" stroke="${H.orange.b}" stroke-width="2"/><circle cx="1230" cy="725" r="45" fill="${H.pink.t}" stroke="${H.pink.b}" stroke-width="2.5"/>`+T(1230,720,"CORE",{a:"middle",fs:12,b:1,c:H.pink.b})+T(1230,736,"dispatch, ETA, surge",{a:"middle",fs:9,b:1})+T(1230,660,"supporting",{a:"middle",fs:10,b:1,c:H.orange.b})+T(1230,676,"ordering, menu, ratings",{a:"middle",fs:9})+T(1230,612,"generic",{a:"middle",fs:10,b:1,c:H.green.b})+T(1230,628,"payments, notifications, login",{a:"middle",fs:9})+T(1230,870,"would a competitor copying this exactly hurt us?",{a:"middle",fs:11,b:1,c:H.fg2})+T(1080,612,"buy or adopt",{a:"end",fs:10.5,b:1,c:H.green.b})+T(1080,660,"build simply",{a:"end",fs:10.5,b:1,c:H.orange.b})+T(1080,725,"build, best team",{a:"end",fs:10.5,b:1,c:H.pink.b});
+ m+=g("c-target",tg);
+ // derive arrows from fields to rooms
+ let dv="";[[320,230],[570,610],[820,990],[1070,1370]].forEach((p,i)=>{dv+=`<path id="c-dv${i}" class="draw" d="M${p[0]} 185 L${p[1]} 248" fill="none" stroke="${H.blue.s}" stroke-width="2.5" stroke-dasharray="6 5"/>`});
+ m+=g("c-derive",dv);
+ // context map roads (last stage)
+ const ud=(x,y,u)=>`<rect x="${x-13}" y="${y-10}" width="26" height="20" rx="6" fill="${H.fg}"/>`+T(x,y+4,u,{a:"middle",fs:11,b:1,c:"var(--bg)"});
+ let cm=`<path id="c-r1" class="draw" d="M400 335 L440 335" stroke="${H.fg}" stroke-width="4"/><path id="c-r2" class="draw" d="M780 335 L820 335" stroke="${H.fg}" stroke-width="4"/><path id="c-r3" class="draw" d="M1160 335 L1200 335" stroke="${H.fg}" stroke-width="4"/>`+`<g id="c-badges" class="off">`+ud(390,318,"U")+ud(450,318,"D")+ud(770,318,"U")+ud(830,318,"D")+ud(1150,318,"M")+ud(1210,318,"M")+`</g>`;
+ m+=g("c-map",cm);
+ m+=cue(560,560,"three symptoms: same word, different meanings; no team holds the whole; the model looks inconsistent",H.pink,{st:1,w:320});
+ m+=cue(60,560,"none of these is the real Order; each is right inside its boundary",H.teal,{st:"2,7",w:290});
+ m+=cue(60,430,"Conway: the seams fall where the teams stop talking daily",H.purple,{st:3});
+ m+=cue(60,200,"subdomains are discovered, not designed",H.blue,{st:4});
+ m+=cue(560,200,"language is the cutter: the boundary goes where 'order' changes meaning",H.teal,{st:5,w:290});
+ m+=cue(1040,860,"effort follows the chart; classification is a judgement that changes",H.green,{st:6,w:300});
+ m+=cue(560,430,"a boundary without translation is a boundary on paper",H.teal,{st:7});
+ m+=cue(560,440,"U forces D; the map records today, not the wish",H.green,{st:8});
+ m+=quest(560,440,"Kitchen wants to add 'spice level' to the Order. The CEO says 'surge pricing in rain is now our edge'. Where does each land?",{id:"c-q",st:9,w:480});
+ m+=answer(330,440,"Spice level goes on the kitchen's Order only, the prep ticket; Priya's and Ravi's Orders never see it. Surge pricing moves to the centre of the target: build it in-house with the best people.",{id:"c-ans",st:10,w:560});
+ m+=hist(350,290,900,"Where cutting the model came from",[["1968","Conway","How Do Committees Invent? Systems copy the communication structure of the organisation that builds them","purple"],["1997","Foote and Yoder","Big Ball of Mud, the paper that named the shapeless system; Evans later put it on the context map","n"],["2003","Evans, blue book","Bounded Context, Context Map, Distillation: core domain and generic subdomains","teal"],["2013","Vernon, red book","Supporting subdomains; problem space against solution space; one context per subdomain as the start","orange"],["2015 to 2019","Thoughtworks, Skelton and Pais","The inverse Conway manoeuvre on the Technology Radar; Team Topologies makes team shape a design decision","green"]],{id:"c-hist",st:11,note:"the three symptoms in LG 5-1 are the curriculum's own list, not Evans' wording"});
+ m+=g("c-anims",A,"anims");
+ screen({ch:"C",kick:"one picture",h2:"The company floor: where one model ends and the next begins",
+  scene:{w:1600,h:900,svg:sv(1600,900,m),stages:[
+   {cap:"The floor of the company. Fields at the top are the business as it is; rooms are the teams; the blob is the 47-field Order everyone shares; the target at the bottom right is where the money goes."},
+   {focus:["c-mono","c-rooms"],cap:"The pain: one Order class, four teams, cables everywhere, 11 coordination meetings a week, and the kitchen team's deploy broke the 60-second rule twice. The curriculum's three symptoms, live.",anim:["c-cable0","c-cable1","c-cable2","c-cable3","c-meet"],pad:40,def:["Oversized model, three symptoms","the same term means different things to different groups; no one team can hold the model; the model looks inconsistent","a table with many columns on its own; the columns are the trace, the symptoms are about meaning and teams"]},
+   {focus:["c-glass"],cap:"The same word, three meanings. Priya's Order has a price and an ETA; the kitchen's is a ticket with no address; Ravi's is a run with an OTP and no items. None is the real one.",pad:40,def:["Ubiquitous language","one meaning per word, used in talk, diagrams and code, inside one boundary","a company-wide vocabulary; 'order' legitimately means three things in three rooms"]},
+   {focus:["c-rooms","c-mono"],cap:"Conway, 1968: the system copies the organisation. Four rooms that do not talk daily will produce four seams, whether you draw them or not. Draw them first and shape the rooms to match.",pad:40,def:["Conway's law","an organisation designs systems that mirror its own communication structure","a recommendation; the inverse Conway manoeuvre is the recommendation built on it"]},
+   {focus:["c-problem"],cap:"Problem space: six fields that exist whether or not there is an app. Finding food, ordering, cooking, delivering, paying, rating. Subdomains are discovered.",pad:30,def:["Subdomain","a part of the business problem that exists with or without software; discovered, not designed","a module, a team or a service; those are solution-space things"]},
+   {focus:["c-problem","c-rooms","c-derive"],cap:"Solution space: for each field a room, a bounded context, inside which one model and one language hold. Usually one to one; Ordering and Kitchen split because 'order' changes meaning at the kitchen door.",anim:["c-dv0","c-dv1","c-dv2","c-dv3"],pad:30,def:["Bounded context","an explicit boundary (team, codebase, schema, deploy) inside which one model and one meaning per word hold","a microservice by definition, or the same thing as a subdomain"]},
+   {focus:["c-target"],cap:"The core chart as a target. Centre: dispatch, ETA and surge, where a copy would hurt; build with the best team. Middle: ordering, menu, ratings; build simply. Outer: payments, notifications, login; buy.",pad:40,def:["Core, supporting, generic","where we win; needed but plain; solved everywhere; the test is competitive difference","a ranking by size or by how hard it was to build; payments are hard and generic"]},
+   {focus:["c-glass"],cap:"Bounded context in practice: one meaning per word inside, and translation at the door. OrderPlaced becomes a PrepTicket; OrderAccepted becomes a Run. The translation is code you write on purpose.",anim:["c-tr1","c-tr2"],pad:40,def:["Translation at the boundary","the deliberate code that turns one context's building blocks into the other's terms","importing the other context's classes; that erases the boundary"]},
+   {focus:["c-rooms","c-map"],cap:"The context map: roads only where models touch, each marked U or D for who forces whom, M where both block each other. Even unlabelled, it shows where the meetings happen.",anim:["c-r1","c-r2","c-r3","c-badges"],pad:40,def:["Context map","a picture of every context and every relationship between them, marked by who is upstream","a deployment or data-flow diagram; it records relationships between models and teams as they are today"]},
+   {cap:"Try it: a field request and a strategy change land on the same day. Decide where each goes before the camera shows it.",dimall:true,focus:["c-q"],pad:140},
+   {focus:["c-ans","c-card1","c-target"],cap:"A field lands in exactly one context's model, never in all three. A strategy change moves a subdomain on the target, and with it the team and the budget.",pad:40},
+   {cap:"Where cutting the model came from: a 1968 observation, a 1997 paper, two books, and a manoeuvre named after Conway.",dimall:true,focus:["c-hist"],pad:60},
+   {cap:"The whole floor again: fields discovered above, rooms designed below, one model per room, a translator at every door, the best people at the centre of the target."}]},
+  study:`<div class="card"><h4>Subdomain vs bounded context</h4><table><tr><th>Subdomain</th><th>Bounded context</th></tr><tr><td>Problem space; discovered</td><td>Solution space; designed</td></tr><tr><td>A part of the business</td><td>A boundary for one model and one language</td></tr><tr><td>Exists without software</td><td>A team, a codebase, a schema, a deploy</td></tr><tr><td colspan="2">Start one to one; depart when a legacy spans several or a language forks (Vernon 2013 ch. 2)</td></tr></table></div>
+  <div class="card"><h4>Core chart gotcha</h4><p>Teams classify by how hard something is to build. Payments are hard and generic. Dispatch looks like 'just an algorithm' and is the core. The test is competitive difference; the placements here are this course's judgement and 'Finding food' is debatable. <span class="conf own">own</span></p></div>
+  <div class="card"><h4>Lineage <span class="conf est">established</span></h4><p class="src">Evans 2003 ch. 14 (Bounded Context, Context Map), ch. 15 (Distillation); Vernon 2013 ch. 2; Conway 1968; the inverse Conway manoeuvre: Thoughtworks 2015, Team Topologies 2019. Curriculum LG 5-1 to 5-5. The 47 fields and 11 meetings are illustrative figures.</p></div>
+  <div class="card"><h4>History worth telling the room</h4><p>Conway's 1968 paper was rejected by the Harvard Business Review before Datamation printed it; Fred Brooks named it "Conway's law" in The Mythical Man-Month in 1975. "Big Ball of Mud" is a 1997 paper by Foote and Yoder that described the shapeless system most teams actually ship; Evans borrowed the name for the context map so that the swamp could be drawn as it is instead of hidden.</p></div>
+  <div class="card"><h4>Exam corner · Block C</h4>
+  ${quiz("Which of these is a symptom that a model has become too large (curriculum LG 5-1)?",[["The database schema has grown past fifty tables and two schemas","Table count is not a model symptom."],["Different user groups use the same term with different meanings","Named explicitly in LG 5-1."],["The team maintains the system in two programming languages","Irrelevant to model size."],["More than three aggregates exist inside one bounded context","Aggregate count says nothing about coherence."]],1,"LG 5-1 names three: same terms used differently, a model one team can no longer manage, and a model that appears inconsistent.")}
+  ${quiz("A food-delivery start-up classifies 'Payments' as its core subdomain because it took nine months to build. What is wrong with this reasoning?",[["Nothing; the effort a subdomain took to build is the best measure of its importance","Effort is not the test."],["Payments cannot be a subdomain at all, since it is an external service","Of course it can; it is a generic one."],["Core is defined by competitive difference, not build effort; payments are generic","LG 5-4: core, supporting, generic."],["Only one subdomain may exist per company, and theirs is ordering","Several always exist."]],2,"Core is where a competitor copying you exactly would hurt. Payments are solved by vendors; the start-up's core is dispatch and ETA.")}
+  ${quiz("The ideal relationship between subdomains and bounded contexts is:",[["One to one to start, adjusted where a legacy spans several or a language forks","Vernon 2013, ch. 2."],["Always exactly one to one, with no exception the method allows","Ideal and usual, but legacy and language forks break it."],["One subdomain per team member, so that ownership is personal, clear and auditable","Teams own contexts, not subdomains per person."],["Contexts are drawn first and subdomains derived from them afterwards","Subdomains are discovered in the problem space first."]],0,"Subdomains are discovered in the problem space; contexts are designed in the solution space, usually one per subdomain, and language decides where that breaks.")}
+  ${quiz("Conway's law states that:",[["Teams should be reorganised to match the target architecture","That is the inverse Conway manoeuvre, a later recommendation."],["A system's structure mirrors the communication structure of the organisation that built it","Conway 1968; LG 5-2."],["Every bounded context must be owned by exactly one team","A consequence people draw, not the law."],["Large models are always split along database boundaries","Not Conway."]],1,"An observation, not an instruction: the seams follow the communication lines whether you plan them or not.")}
+  <p><b>Examiner question.</b> "What is the connection between model boundaries, organisational structure and source code?" A boundary should coincide with one team and one codebase; where it does not, every change crosses a team line and the model drifts; the context map makes those lines visible so they can be moved. <span class="conf est">LG 5-5, LG 5-2</span></p></div>`});
+ SC[SC.length-1].steps=SC[SC.length-1].scene.stages.map(s=>s.cap);
+})();
+
+/* widget: subdomain sorter */
+screen({ch:"C",kick:"apply it",h2:"Classify eight subdomains, then say build or buy",lead:"Pick a subdomain, then its class. Each answer explains the judgement, because this one is a judgement.",
+ steps:["Eight subdomains of the platform. The test for each: would a competitor copying this exactly hurt us?"],
+ widget:el=>sorter(el,[
+  ["Rider dispatch and ETA prediction",0,"The 34-minute promise is the business. Build it in-house with the best team.","Would a competitor copying it exactly hurt? Yes, badly."],
+  ["UPI and card payment processing",2,"Razorpay does this better than you will. Buy and adapt.","Does any food-delivery firm win on payments? No."],
+  ["Restaurant menu and availability management",1,"Specific to us, needed, nobody wins on it. Build simply.","It is ours, but it is not where we win."],
+  ["Customer login and OTP",2,"Identity providers solve this everywhere. Adopt.","A solved problem with vendors."],
+  ["Search ranking of restaurants for a hungry customer",0,"Debatable, and today most platforms treat ranking as core because it moves revenue directly.","If ranking moved 10% of orders, would a copy hurt? Yes."],
+  ["Push and SMS notifications",2,"Generic infrastructure. Buy.","A commodity with three vendors."],
+  ["Ratings and reviews",1,"Needed for trust, not a differentiator. Build simply or outsource.","Ours, but not where the money is."],
+  ["Surge pricing during rain",0,"Pricing under demand shocks is a direct profit lever. Core, with the dispatch team.","Copying it exactly would change our margins."]],
+  [["Core: build, best people","pink"],["Supporting: build simply","orange"],["Generic: buy or adopt","green"]],{hint:"Pick a subdomain, then its class. Two of these are debatable; the feedback says which."})
+ ,study:`<div class="card"><h4>The two debatable ones</h4><p>Search ranking and surge pricing could be argued as supporting in a company whose strategy is 'be the cheapest, not the smartest'. The exercise is the argument, not the label. <span class="conf own">own judgement</span></p></div>`});
+
+screen({ch:"C",kick:"exercise 3",h2:"Exercise 3: cut the rail-booking model",lead:"About 25 minutes. Subdomains, the core chart, and a first context map.",
+ steps:["Open exercise file 3. Three symptoms to spot in a brief, six subdomains to classify, a context map with missing marks, and an exam block."],
+ draw:()=>sv(1180,300,`<foreignObject x="0" y="0" width="1180" height="300"><div xmlns="http://www.w3.org/1999/xhtml" class="ex"><h3>Exercise 3 · Where does one model end?</h3><p>World: rail ticket booking. A messy brief with the three symptoms hidden in it, a core chart to fill, 'Ticket' with three meanings to separate, a problem-to-solution map with a wrong arrow, and a context map to complete.</p><p>File: <b>ex3-strategic.md</b> · Answers as letters only · 25 minutes</p></div></foreignObject>`)});
+</script>
+</content>
+</invoke>
+
+<script>
+/* ================= SCENE D: the context-map city ================= */
+(function(){
+ let m="",A="";
+ // dependency inset
+ let di=`<rect x="40" y="40" width="470" height="150" rx="14" fill="var(--bg2)" stroke="${H.green.b}" stroke-width="2"/>`+T(60,66,"THREE KINDS OF DEPENDENCY, decided before any pattern",{fs:11.5,b:1,c:H.green.b});
+ [["Free","no road, nobody waits",0],["Upstream → Downstream","one side follows",1],["Mutual","both block each other",2]].forEach((d,i)=>{const x=60+i*150;di+=`<rect x="${x}" y="84" width="40" height="34" rx="6" fill="${H.n.s}"/><rect x="${x+90}" y="84" width="40" height="34" rx="6" fill="${H.n.s}"/>`+(i===1?flow([[x+40,101],[x+88,101]],{c:H.fg,solid:1}):i===2?flow([[x+40,95],[x+88,95]],{c:H.fg,solid:1})+flow([[x+88,108],[x+40,108]],{c:H.fg,solid:1}):`<path d="M${x+48} 101h32" stroke="${H.pink.s}" stroke-width="2" stroke-dasharray="3 4"/>`)+T(x+65,140,d[0],{a:"middle",fs:11,b:1})+T(x+65,156,d[1],{a:"middle",fs:9.5,c:H.fg2})+T(x+65,176,["Ratings, Payments","Ordering, Kitchen","Ordering, Dispatch"][i],{a:"middle",fs:9.5,b:1,c:H.green.b})});
+ m+=g("d-dep",di);
+ // buildings
+ const B={cat:[80,260,"Catalogue","teal"],ord:[560,230,"Ordering","blue"],kit:[80,520,"Kitchen","orange"],dis:[560,560,"Dispatch","purple"],pay:[1040,230,"Payments","green"],rat:[1040,540,"Ratings","pink"]};
+ Object.entries(B).forEach(([k,v])=>{m+=g("d-"+k,P.building(v[0],v[1],260,150,H[v[3]],v[2],"bounded context"))});
+ m+=g("d-gw",`<rect x="1370" y="230" width="190" height="150" rx="10" fill="var(--panel)" stroke="${H.n.b}" stroke-width="2" stroke-dasharray="8 6"/>`+icon("money",1465,255,44,{c:H.n.s,ink:H.fg,fill:"var(--bg2)"})+T(1465,330,"Payment gateway",{a:"middle",fs:13,b:1})+T(1465,348,"outside: you cannot negotiate",{a:"middle",fs:9.5,c:H.fg2}));
+ m+=g("d-maps",`<rect x="1370" y="560" width="190" height="150" rx="10" fill="var(--panel)" stroke="${H.n.b}" stroke-width="2" stroke-dasharray="8 6"/>`+icon("map",1465,585,44,{c:H.n.s,ink:H.fg,fill:"var(--bg2)"})+T(1465,660,"Maps API",{a:"middle",fs:13,b:1})+T(1465,678,"outside: route as they define it",{a:"middle",fs:9.5,c:H.fg2}));
+ m+=g("d-admin",`<path d="M90 760 c40 -30 110 -10 150 10 s90 50 50 70 s-140 20 -180 0 s-60 -50 -20 -80z" fill="${H.n.d}" stroke="${H.n.b}" stroke-width="2"/>`+T(190,800,"old admin monolith",{a:"middle",fs:12,b:1})+T(190,816,"Big Ball of Mud: no clean model",{a:"middle",fs:9.5,c:H.fg2}));
+ // roads with street furniture
+ const furn=(x,y,ic,c,label,w)=>`<rect x="${x-(w||70)/2}" y="${y-16}" width="${w||70}" height="32" rx="8" fill="${c.s}"/>`+icon(ic,x-(w||70)/2+20,y-12,24,{c:"#fff",ink:"#fff",fill:"rgba(255,255,255,.3)"})+T(x+8,y+4,label,{a:"middle",fs:9.5,b:1,c:"#fff"});
+ m+=g("d-r-cat",P.road([[340,335],[560,335]])+furn(450,335,"mirror",H.teal,"Conformist",96)+T(450,370,"Ordering takes the menu model as is",{a:"middle",fs:9.5,c:H.fg2}));
+ m+=g("d-r-kit",P.road([[600,380],[340,560]])+`<rect x="400" y="420" width="140" height="64" rx="8" fill="${H.orange.s}"/>`+T(470,440,"Customer-Supplier",{a:"middle",fs:10.5,b:1,c:"#fff"})+T(470,456,"toll booth: Kitchen's needs",{a:"middle",fs:8.5,c:"#fff"})+T(470,470,"enter Ordering's backlog",{a:"middle",fs:8.5,c:"#fff"}));
+ m+=g("d-r-dis",P.road([[690,380],[690,560]])+`<rect x="700" y="420" width="150" height="90" rx="8" fill="${H.purple.s}"/>`+icon("crane",720,428,22,{c:"#fff",ink:"#fff"})+T(780,445,"Partnership",{a:"middle",fs:10.5,b:1,c:"#fff"})+T(775,462,"two cranes, one plan",{a:"middle",fs:8.5,c:"#fff"})+icon("tower",720,470,22,{c:"#fff",ink:"#fff"})+T(780,486,"then OHS + PL",{a:"middle",fs:10.5,b:1,c:"#fff"})+T(775,502,"one published schema",{a:"middle",fs:8.5,c:"#fff"}));
+ m+=g("d-r-pay",P.road([[820,300],[1040,300]])+icon("wall",930,282,36,{c:H.green.s,ink:H.fg})+T(930,350,"Shared Kernel",{a:"middle",fs:10.5,b:1,c:H.green.b})+T(930,364,"Money, OrderId: one shared wall",{a:"middle",fs:9,c:H.fg2}));
+ m+=g("d-r-gw",P.road([[1300,300],[1370,300]])+furn(1335,300,"translate",H.green,"ACL",56)+T(1335,340,"their 'transaction' stays out",{a:"middle",fs:8.5,c:H.fg2}));
+ m+=g("d-r-maps",P.road([[690,710],[690,745],[1465,745],[1465,710]])+furn(960,745,"mirror",H.purple,"Conformist",96)+furn(1150,745,"translate",H.purple,"ACL",60)+T(1060,778,"take their route as it is, translate 'polyline' into 'run' at the edge",{a:"middle",fs:9.5,c:H.fg2}));
+ m+=g("d-r-sep",`<path d="M1170 380V540" stroke="${H.pink.s}" stroke-width="3" stroke-dasharray="3 9"/>`+`<rect x="1190" y="440" width="120" height="44" rx="8" fill="${H.pink.s}"/>`+T(1250,458,"Separate Ways",{a:"middle",fs:10.5,b:1,c:"#fff"})+T(1250,474,"no road at all",{a:"middle",fs:8.5,c:"#fff"}));
+ m+=g("d-r-adm",P.road([[300,800],[560,700]])+furn(430,750,"wall",H.n,"ACL wall",80));
+ // events across contexts: ripple from Kitchen, tokens to Dispatch and Ordering along roads
+ m+=g("d-evt",P.ripple(340,560,H.orange,"d-rip")+`<rect x="300" y="590" width="150" height="26" rx="6" fill="${H.orange.s}"/>`+T(375,607,"OrderAccepted 10:03:40",{a:"middle",fs:9.5,b:1,c:"#fff"}));
+ A+=mp("d-ep1","M340 560 L600 380")+mp("d-ep2","M340 580 L560 630")+P.token("d-e1",H.orange,"ev")+P.token("d-e2",H.orange,"ev")+P.motion("d-e1","d-ep1",1.4)+P.motion("d-e2","d-ep2",1.4);
+ // event store ledger
+ const evs=[["10:02","OrderPlaced",0],["10:03","OrderAccepted #88213",1],["10:04","OrderAccepted #88214",1],["10:07","OrderAccepted #88215",2],["10:12","OrderAccepted #88216",2],["10:15","OrderAccepted #88217",1]];
+ let ld=`<rect x="380" y="795" width="1180" height="95" rx="12" fill="var(--bg2)" stroke="${H.green.b}" stroke-width="2"/>`+icon("ledger",410,803,30,{c:H.green.s,ink:H.fg,fill:"var(--bg2)"})+T(440,822,"EVENT STORE: append-only, every subscriber can re-read from a position",{fs:11.5,b:1,c:H.green.b});
+ evs.forEach((e,i)=>{const x=410+i*190,c=e[2]===0?H.n:e[2]===2?H.pink:H.green;ld+=`<g id="d-cell${i}" class="pulse"><rect x="${x}" y="836" width="176" height="44" rx="6" fill="${c.t}" stroke="${c.b}" stroke-width="1.5"/>`+T(x+8,854,e[0],{fs:10,b:1,c:c.b})+T(x+8,870,e[1],{fs:10,b:1})+`</g>`});
+ ld+=`<rect x="980" y="808" width="390" height="20" rx="4" fill="${H.pink.s}" opacity=".85"/>`+T(1175,822,"Dispatch down 10:05 to 10:15: two facts not delivered",{a:"middle",fs:9.5,b:1,c:"#fff"});
+ m+=g("d-store",ld);
+ A+=mp("d-ph","M400 888 L1550 888")+`<g id="d-play" class="token"><path d="M-8 -10 L8 0 L-8 10Z" fill="${H.green.s}"/></g>`+P.motion("d-play","d-ph",3)+mp("d-rp1","M1060 836 L760 760 L690 712")+mp("d-rp2","M1250 836 L800 770 L700 712")+P.token("d-rr1",H.green,"re")+P.token("d-rr2",H.green,"re")+P.motion("d-rr1","d-rp1",1.5)+P.motion("d-rr2","d-rp2",1.7);
+ m+=cue(60,205,"whose release can block whose? neither, one, or both",H.green,{st:1});
+ m+=cue(340,205,"the downstream adopts; their model is good and stable",H.teal,{st:2});
+ m+=cue(560,430,"both bend a little: negotiation beats conformity when the upstream listens",H.orange,{st:3,w:300});
+ m+=cue(860,520,"mutual at launch; a hub with many consumers publishes one language",H.purple,{st:4,w:280});
+ m+=cue(1230,700,"protect your model from theirs at the edge",H.purple,{st:5});
+ m+=cue(830,395,"shared code is a mutual dependency: keep the wall tiny",H.green,{st:6,w:230});
+ m+=cue(60,730,"a legacy with no model is drawn as it is, then walled off",H.n,{st:7,w:260});
+ m+=cue(380,620,"publisher never knows the subscribers; each translates into its own model",H.orange,{st:8,w:300});
+ m+=cue(380,760,"replay from the store; idempotent handling makes the duplicate harmless",H.green,{st:9,w:320});
+ A+=mp("d-np","M330 520 L560 390")+mp("d-ep","M600 395 L350 540")+P.token("d-need",H.orange,"need")+P.token("d-evt2",H.blue,"ev")+P.motion("d-need","d-np",1.4)+P.motion("d-evt2","d-ep",1.4);
+ m+=quest(560,420,"Legal replaces Razorpay with PayU next quarter. A new partner app wants Ordering's events. What changes, and which road carries each?",{id:"d-q",st:10,w:480});
+ m+=answer(430,420,"PayU: only the adapter behind the ACL changes; Payments' five states stay as they are. The partner app: it subscribes to the Published Language on the OHS road; Ordering changes nothing for it.",{id:"d-ans",st:11,w:560});
+ m+=hist(350,290,900,"Where the patterns came from",[["2003","Evans, blue book ch. 14","Seven patterns and the context map: Shared Kernel, Customer-Supplier, Conformist, Anticorruption Layer, Separate Ways, Open Host Service, Published Language","teal"],["2013","Vernon, red book","Integrating bounded contexts with events; the event store so a subscriber can reprocess (p. 539)","orange"],["2015","Evans, DDD Reference","Partnership and Big Ball of Mud added to the list, making nine","green"],["2020","DDD Crew (Plöd and others)","The context-mapping cheat sheet: mutually dependent, upstream-downstream, free, the three dependency types in LG 6-1","purple"]],{id:"d-hist",st:12,note:"LG 6-2 asks for at least five of the nine; this session shows all nine on one map"});
+ m+=g("d-anims",A,"anims");
+ screen({ch:"D",kick:"one picture",h2:"The context-map city: every road named, every fact kept",
+  scene:{w:1600,h:900,svg:sv(1600,900,m),stages:[
+   {cap:"One city: six contexts, two outside systems, one swamp. Every road carries a piece of street furniture that names its pattern. At the bottom, the ledger that keeps every fact."},
+   {focus:["d-dep"],cap:"Before any pattern, name the dependency: free (no road), upstream-downstream (one side follows), mutual (both block each other). The test is whose release can block whose.",pad:40,def:["Team dependency","free, upstream-downstream, or mutual: whose release can block whose","the direction of data flow; data can flow downstream to upstream while the dependency points the other way"]},
+   {focus:["d-cat","d-r-cat","d-ord"],cap:"Catalogue to Ordering: Conformist. The menu model is simple and stable, so Ordering takes it as is. A mirror on the road: the downstream reflects the upstream's model.",pad:30,def:["Conformist","the downstream adopts the upstream's model as it is, because translation is not worth it","surrender; it is the right choice when the upstream model is good and stable"]},
+   {focus:["d-ord","d-r-kit","d-kit"],cap:"Ordering to Kitchen: Customer-Supplier. Kitchen is downstream, but there is a toll booth: Kitchen's needs travel up into Ordering's backlog, and Ordering's events travel down.",anim:["d-need","d-evt2"],pad:30,def:["Customer-Supplier","upstream and downstream negotiate: the downstream's needs are planned into the upstream's work","a Conformist with meetings; the supplier commits to the customer's needs"]},
+   {focus:["d-ord","d-r-dis","d-dis"],cap:"Ordering and Dispatch: Partnership at launch, two cranes on one plan. Once the event feed settles, a broadcast tower: Open Host Service with a Published Language for every consumer.",pad:30,def:["Partnership, then OHS + PL","mutual while two teams must change together; later one documented, versioned protocol for all consumers","a permanent state; partnerships are expensive and usually temporary"]},
+   {focus:["d-dis","d-r-maps","d-maps","d-pay","d-r-gw","d-gw"],cap:"Outside systems are always upstream. Dispatch conforms to the Maps route and adds a translator booth; Payments puts an Anticorruption Layer in front of the gateway so 'their transaction' never enters.",pad:30,def:["Anticorruption layer","a translation layer at the edge that keeps the upstream's model out of ours","a facade for convenience; its job is protecting the model, not saving typing"]},
+   {focus:["d-ord","d-r-pay","d-pay","d-r-sep","d-rat"],cap:"Ordering and Payments share one wall: Money and OrderId, a Shared Kernel, tiny and guarded by both. Ratings and Payments have no road at all: Separate Ways.",pad:30,def:["Shared Kernel, Separate Ways","a small piece of shared code both teams must approve; and the decision not to integrate at all","a shared database or a common library of everything; the kernel stays tiny"]},
+   {focus:["d-admin","d-r-adm","d-dis"],cap:"The old admin monolith has no clean model. Draw it as the swamp it is, Big Ball of Mud, and wall it off with an ACL. The map records today, not the wish.",pad:40,def:["Big Ball of Mud","a context with no clean model, drawn as it is on the map and walled off behind an ACL","an insult; it is a label that keeps the swamp from leaking into the clean contexts"]},
+   {focus:["d-kit","d-evt","d-ord","d-dis"],cap:"Events across contexts: Kitchen accepts at 10:03:40 and a ripple leaves. Dispatch and Ordering each catch it and translate it into their own model. Kitchen never learns who listened.",anim:["d-rip","d-e1","d-e2"],pad:30,def:["Domain event across contexts","a past-tense fact published by one context and translated by each subscriber into its own model","a call in disguise; inside one context where a dependency exists, use the call"]},
+   {focus:["d-store","d-dis"],cap:"Dispatch was down from 10:05 to 10:15 and two accepted orders got no rider. The event store kept the facts; a replay re-delivers them, and idempotent handling keeps the duplicates harmless.",anim:["d-play","d-rr1","d-rr2","d-cell3","d-cell4"],pad:30,def:["Event store","an append-only log of every event from which any subscriber can re-read from a position","a backup; it is the source of truth for what happened, and replay needs idempotent handlers"]},
+   {cap:"Try it: a vendor change and a new consumer land in the same quarter. Name the road each one travels before the camera shows it.",dimall:true,focus:["d-q"],pad:140},
+   {focus:["d-ans","d-pay","d-r-gw","d-gw","d-ord","d-r-dis"],cap:"The ACL absorbs the vendor change; the Published Language absorbs the new consumer. Both are roads built so that one side can change without a meeting.",pad:30},
+   {cap:"Where the patterns came from: seven in 2003, nine by 2015, and the three dependency types from a 2020 cheat sheet the curriculum adopted.",dimall:true,focus:["d-hist"],pad:60},
+   {cap:"The whole city again. Each road carries a decision, not a definition: who bends, who publishes, who translates, and where the facts are kept when a building goes dark."}]},
+  study:`<div class="card"><h4>Who pays when the upstream changes</h4><table><tr><th>Road</th><th>Who pays</th></tr><tr><td>Conformist</td><td>The downstream, every time, with no say</td></tr><tr><td>Customer-Supplier</td><td>Shared: the upstream plans for the downstream's needs</td></tr><tr><td>ACL</td><td>The downstream, inside one translation layer</td></tr><tr><td>Shared Kernel</td><td>Both, on every change to the kernel</td></tr><tr><td>OHS + PL</td><td>The upstream, by versioning the language</td></tr><tr><td>Partnership</td><td>Both, by planning together</td></tr></table></div>
+  <div class="card"><h4>Which to reach for first</h4><p>Customer-Supplier when you can negotiate, Anticorruption Layer when you cannot and their model would pollute yours, Conformist when the upstream is good and stable and translation is not worth it, Open Host Service plus Published Language when you are the upstream for many. The curriculum asks for at least five of the nine (LG 6-2).</p></div>
+  <div class="card"><h4>Lineage</h4><p class="src">Evans 2003 ch. 14: Shared Kernel, Customer/Supplier, Conformist, Anticorruption Layer, Separate Ways, Open Host Service, Published Language. Partnership and Big Ball of Mud: Evans' DDD Reference 2015. Team dependency types: DDD Crew context-mapping cheat sheet. Event store for reprocessing: Vernon 2013 p. 539. <span class="conf est">established</span> The street furniture is this course's drawing. <span class="conf own">own</span></p></div>
+  <div class="card"><h4>History worth telling the room</h4><p>Evans drew the first context maps by hand for a shipping company; the chapter's examples are still cargo booking. "Anticorruption layer" was his name for the translation layer a new system puts between itself and a legacy one, and it is arguably the most reused idea from the strategic half of the book. The DDD Crew's 2020 cheat sheet is why the curriculum can ask about "mutually dependent" teams at all; Evans never used that phrase.</p></div>
+  <div class="card"><h4>Exam corner · Block D</h4>
+  ${quiz("Two teams share a Money value object and an OrderId type in a common library, and both must approve any change to it. This is:",[["Published Language","That is a documented exchange format, not shared code."],["Shared Kernel","Shared code, joint ownership, mutual dependency."],["Conformist","Conformist adopts an upstream model, it does not co-own it."],["Open Host Service","That is a protocol offered by an upstream."]],1,"Shared Kernel: a small shared code piece with joint ownership. Keep it tiny; every change blocks both teams.")}
+  ${quiz("Dispatch consumes the Maps API's route model unchanged and adapts whenever Google changes it. Which dependency and pattern?",[["Mutual dependency, Partnership","Google does not coordinate releases with you."],["Upstream-downstream, Conformist","You take the upstream model as is with no influence over it."],["Free, Separate Ways","Routes flow, so they are not free."],["Upstream-downstream, Customer-Supplier","Customer-Supplier needs an upstream that listens."]],1,"An outside system is upstream with no negotiation; taking its model as is makes you a Conformist. An ACL would be the alternative if its model polluted yours.")}
+  ${quiz("Inside the Ordering context, the Order aggregate raises an event that the Cart aggregate subscribes to, instead of the application service calling Cart directly. The curriculum's warning about this is:",[["Events are forbidden inside a bounded context and allowed only across boundaries","Not forbidden, but risky here."],["Events cannot cross aggregates, only contexts, so this will not compile","They can; that is one use."],["The event store will overflow if every aggregate raises events","Unrelated."],["The dependency is hidden and the runtime control flow becomes hard to follow","LG 6-3 wording."]],3,"Events used despite an existing dependency hide it; use events across boundaries and direct calls within a context where a dependency already exists.")}
+  ${quiz("An upstream context changes its event payload twice a quarter and has five consumers who break each time. The pattern that fixes the upstream's side is:",[["Make every consumer a Conformist","That moves the cost, it does not fix it."],["Open Host Service with a versioned Published Language","Consumers migrate on their own schedule."],["A Shared Kernel across all six","Couples every deploy."],["Separate Ways","They need the data."]],1,"A hub serving many publishes one documented, versioned protocol; versioning is how the upstream pays instead of the five downstreams.")}
+  <p><b>Examiner question.</b> "How would you use domain events between bounded contexts, and what would you guard against?" Publish facts in the past tense with the few values a subscriber needs, let each downstream translate into its own model, keep an event store so failed subscribers can reprocess, make handlers idempotent, and avoid events within one context where they only hide a dependency. <span class="conf est">LG 6-3</span></p></div>`});
+ SC[SC.length-1].steps=SC[SC.length-1].scene.stages.map(s=>s.cap);
+})();
+
+/* widget: event replay simulator */
+screen({ch:"D",kick:"apply it",h2:"Event store: when Dispatch is down for ten minutes, replay, do not lose",lead:"Run the morning with Dispatch healthy, then with Dispatch down, then replay from the store.",
+ steps:["Six events, one subscriber. Press the buttons in order and watch which runs get created."],
+ widget:el=>{const ev=[["10:02:10","OrderPlaced",0],["10:03:40","OrderAccepted #88213",1],["10:04:05","OrderAccepted #88214",1],["10:07:30","OrderAccepted #88215",1],["10:12:50","OrderAccepted #88216",1],["10:15:20","OrderAccepted #88217",1]];
+  let down=false,delivered=new Set(),store=[];
+  el.innerHTML=`<div class="wg"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="run">Run the morning</button><button class="btn warn" id="down">Dispatch down 10:05 to 10:15, run again</button><button class="btn" id="replay">Replay from the event store</button><button class="btn alt" id="reset">Reset</button></div><div id="tl"></div><div class="fb" id="fb">Dispatch subscribes to OrderAccepted and creates one Run per accepted order.</div><div class="score" id="sc"></div></div>`;
+  const tl=el.querySelector("#tl"),fb=el.querySelector("#fb"),sc=el.querySelector("#sc");
+  const draw=()=>{let m=`<path d="M60 70H1120" stroke="${H.fg2}" stroke-width="2"/>`;if(down)m+=`<rect x="650" y="30" width="320" height="80" rx="10" fill="${H.pink.t}" stroke="${H.pink.b}" stroke-dasharray="6 5"/>`+T(810,50,"Dispatch down 10:05 to 10:15",{a:"middle",fs:12,b:1,c:H.pink.b});
+   ev.forEach((e,i)=>{const x=110+i*200,st=e[2]?(delivered.has(i)?"ok":(store.includes(i)?"stored":"lost")):"na";const col=st==="ok"?H.green.s:st==="lost"?H.red:st==="stored"?H.orange.s:H.n.s;m+=`<circle cx="${x}" cy="70" r="10" fill="${col}" stroke="#fff" stroke-width="2"/>`+T(x,25,e[0],{a:"middle",fs:11,c:H.fg2})+TL(x,98,wrap(e[1],18),{a:"middle",fs:12,b:1,lh:14})+T(x,140,st==="ok"?"Run created":st==="lost"?"missed, gone":st==="stored"?"missed, kept in store":"not for Dispatch",{a:"middle",fs:11,b:1,c:col})});
+   m+=node(60,170,1060,60,{title:"Runs created by Dispatch: "+([...delivered].map(i=>ev[i][1].split(" ")[1]).join("  ")||"none"),sub:"",icon:"bike",c:H.purple,fs:14});tl.innerHTML=sv(1180,250,m)};
+  const inWindow=i=>{const t=ev[i][0];return t>="10:05"&&t<="10:15"};
+  el.querySelector("#run").onclick=()=>{delivered=new Set();store=[];ev.forEach((e,i)=>{if(!e[2])return;if(down&&inWindow(i)){store.push(i)}else delivered.add(i)});draw();fb.className="fb "+(down?"bad":"good");fb.textContent=down?"Two orders were accepted while Dispatch was down. #88215 and #88216 have no rider. Without a store these facts would simply be gone and the customers would wait with no ETA.":"Five Runs created, one per accepted order. This is the healthy morning.";sc.textContent=delivered.size+" of 5 runs created"};
+  el.querySelector("#down").onclick=()=>{down=true;el.querySelector("#run").click()};
+  el.querySelector("#replay").onclick=()=>{if(!store.length){fb.textContent="Nothing to replay. Run the morning with Dispatch down first.";return}store.forEach(i=>delivered.add(i));store=[];draw();fb.className="fb good";fb.textContent="Replayed from the event store: Dispatch re-reads the events it missed and creates the two missing Runs. The facts were kept because the store, not the subscriber, is the source of truth. Idempotent handling keeps a second delivery harmless.";sc.textContent=delivered.size+" of 5 runs created after replay"};
+  el.querySelector("#reset").onclick=()=>{down=false;delivered=new Set();store=[];draw();fb.className="fb";fb.textContent="Dispatch subscribes to OrderAccepted and creates one Run per accepted order.";sc.textContent=""};
+  draw()},
+ study:`<div class="card"><h4>Two words the replay needs</h4><p><b>Event store</b>: an append-only log of every event so any subscriber can re-read from a position. <b>Idempotent</b>: handling the same event twice has the same effect as once, so a replay never creates a duplicate Run. Both are prerequisites, not options.</p><p class="src">Vernon 2013 p. 539; curriculum LG 6-3. <span class="conf est">established</span></p></div>`});
+
+/* widget: pattern chooser */
+screen({ch:"D",kick:"apply it",h2:"Choose the pattern in three questions",lead:"Answer for any pair of contexts. The chooser ends in one pattern and says why.",
+ steps:["Try it on Ordering and Kitchen, then on Dispatch and the Maps API, then on Ordering and Payments."],
+ widget:el=>{const Q={q0:{t:"Do the two contexts need to exchange anything at all?",o:[["No",null,"Separate Ways. Draw no road. Ratings and Payments."],["Yes","q1"]]},
+   q1:{t:"Whose release can block whose?",o:[["Both can block each other","q2"],["One side only; the other must follow","q3"],["The upstream is an outside system we cannot talk to","q5"]]},
+   q2:{t:"Will they share actual code (a library both compile in)?",o:[["Yes, a small shared piece",null,"Shared Kernel. Keep it tiny (Money, OrderId) and make every change a joint decision."],["No, only coordinated releases",null,"Partnership. Two teams plan together; typical at launch, usually temporary."]]},
+   q3:{t:"Does the upstream team listen to the downstream's needs?",o:[["Yes, our needs enter their backlog","q4"],["No, we take what they give",null,"Conformist if their model is good enough to adopt as is; Anticorruption Layer if it would pollute ours."]]},
+   q4:{t:"Does the upstream serve many downstreams?",o:[["Yes, many consumers",null,"Open Host Service with a Published Language: one documented, versioned protocol for all."],["No, mostly us",null,"Customer-Supplier: negotiated interface, downstream needs planned into the upstream's work."]]},
+   q5:{t:"Is their model clean and stable?",o:[["Yes",null,"Conformist: adopt their model, do not translate; the Maps API's route is fine as a route."],["No, or it is a legacy mess",null,"Anticorruption Layer, and if it is a legacy system with no model, mark it Big Ball of Mud on the map."]]}};
+  let path=[];el.innerHTML=`<div class="wg"><div id="pc"></div><div class="fb" id="fb">Three questions at most. Start with any pair.</div></div>`;const pc=el.querySelector("#pc"),fb=el.querySelector("#fb");
+  const show=k=>{const q=Q[k];pc.innerHTML=`<div class="q"><div class="qt">${path.map(p=>`<span style="color:var(--fg3)">${esc(p)} · </span>`).join("")}${q.t}</div><div class="opts">${q.o.map((o,i)=>`<button data-o="${i}">${o[0]}</button>`).join("")}</div></div>`;
+   pc.querySelectorAll("button").forEach(b=>b.onclick=()=>{const o=q.o[+b.dataset.o];path.push(o[0]);if(o[1])show(o[1]);else{pc.innerHTML=`<div class="q done"><div class="qt">${path.join(" · ")}</div><div class="why" style="display:block;font-size:16px"><b>${esc(o[2].split(".")[0])}.</b> ${esc(o[2].split(".").slice(1).join(".").trim())}</div></div><button class="btn alt" id="again">Another pair</button>`;pc.querySelector("#again").onclick=()=>{path=[];show("q0")};fb.className="fb good";fb.textContent="Ordering and Kitchen land on Customer-Supplier; Dispatch and Maps on Conformist; Ordering and Payments on Shared Kernel for Money and OrderId."}})};
+  show("q0")},
+ study:`<div class="card"><h4>The chooser's lineage</h4><p>The nine names are Evans' and his 2015 Reference; the three dependency types are the DDD Crew's; the question order is this course's construction. <span class="conf own">own</span></p></div>`});
+
+screen({ch:"D",kick:"exercise 4",h2:"Exercise 4: name every line on the rail map",lead:"About 25 minutes. Team dependencies first, then the pattern, then the event that crosses.",
+ steps:["Open exercise file 4. Six context pairs to classify, two planted wrong patterns to fix, a sequence diagram of an outage, and an exam block."],
+ draw:()=>sv(1180,300,`<foreignObject x="0" y="0" width="1180" height="300"><div xmlns="http://www.w3.org/1999/xhtml" class="ex"><h3>Exercise 4 · How do two models talk?</h3><p>World: rail ticket booking. Six pairs of contexts, dependency type then pattern, a context map with two wrong labels, an outage to trace through an event store, and an exam block.</p><p>File: <b>ex4-context-mapping.md</b> · Answers as letters only · 25 minutes</p></div></foreignObject>`)});
+
+/* ================= SCENE E: three roads to the model ================= */
+(function(){
+ let m="",A="";
+ const room=(x,ttl,c,ic,id)=>`<rect x="${x}" y="60" width="480" height="420" rx="18" fill="${c.t}" stroke="${c.b}" stroke-width="2.5"/><rect x="${x}" y="60" width="480" height="40" rx="18" fill="${c.s}"/>`+icon(ic,x+30,66,28,{c:"#fff",ink:"#fff",fill:"rgba(255,255,255,.3)"})+T(x+60,86,ttl,{fs:16,b:1,c:"#fff"});
+ // road 1: interview
+ let r1=room(40,"Road 1 · Interview the dispatch lead",H.blue,"mic")+icon("person",110,140,70,{c:H.blue.s,ink:H.fg,fill:"var(--bg2)"})+icon("person",390,140,70,{c:H.teal.s,ink:H.fg,fill:"var(--bg2)"})+T(145,250,"architect",{a:"middle",fs:11,c:H.fg2})+T(425,250,"dispatch lead",{a:"middle",fs:11,c:H.fg2})+`<rect x="165" y="118" width="200" height="52" rx="12" fill="#fff"/>`+T(265,140,"How is a rider chosen?",{a:"middle",fs:11.5,b:1,c:H.ink})+T(265,158,"your question sets the agenda",{a:"middle",fs:9,c:H.ink2})+`<rect x="165" y="262" width="200" height="34" rx="12" fill="${H.teal.s}"/>`+T(265,284,"'Nearest free rider, always.'",{a:"middle",fs:11,b:1,c:"#fff"})+`<path d="M160 320 L260 320 L300 380 L120 380z" fill="${H.orange.s}" opacity=".9"/>`+T(210,358,"BIAS",{a:"middle",fs:12,b:1,c:"#fff"})+TL(320,338,["questions choose what is said","your assumptions stay hidden","you hear what confirms you"],{fs:10.5,b:1,lh:16})+T(280,420,"fast; structured around one concrete scenario; reveals the official rule",{a:"middle",fs:10.5,c:H.fg2})+T(280,440,"misses the unconscious one",{a:"middle",fs:10.5,b:1,c:H.orange.b});
+ m+=g("e-r1",r1);
+ // road 2: observation
+ let r2=room(560,"Road 2 · Sit beside the dispatcher",H.purple,"eye")+`<rect x="600" y="130" width="400" height="120" rx="12" fill="#fff"/>`+T(620,154,"dispatch desk, Tuesday 10:00 to 13:00",{fs:11,b:1,c:H.ink})+T(620,176,"10:03  assigns Ravi to #88213",{fs:10.5,c:H.ink})+T(620,194,"10:09  skips Ravi for #88220 from the same kitchen",{fs:10.5,c:H.ink})+T(620,212,"10:09  'two Meghana bags never fit one bike'",{fs:10.5,b:1,c:H.pink.s})+T(620,232,"written down, questions asked rarely",{fs:9.5,c:H.ink2})+icon("eye",630,270,40,{c:H.purple.s,ink:H.fg,fill:"var(--bg2)"})+T(690,295,"field observation: silent, recorded",{fs:11,b:1})+icon("apron",630,330,40,{c:H.purple.s,ink:H.fg,fill:"var(--bg2)"})+T(690,355,"apprenticing: after some cycles,",{fs:11,b:1})+T(690,371,"assign ten riders yourself, supervised",{fs:11,b:1})+T(800,420,"surfaces the rule nobody says aloud",{a:"middle",fs:10.5,c:H.fg2})+T(800,440,"slow; needs access and trust",{a:"middle",fs:10.5,b:1,c:H.orange.b});
+ m+=g("e-r2",r2);
+ // road 3: workshop wall
+ let r3=room(1080,"Road 3 · Everyone in one room",H.green,"users");
+ const notes=[["OrderPlaced",H.orange],["OrderAccepted",H.orange],["RiderAssigned",H.orange],["Priya",H.blue],["Kitchen",H.blue],["assign rider",H.teal],["no 2 bags on a bike",H.pink],["FoodPickedUp",H.orange]];
+ notes.forEach((n,i)=>{const x=1110+(i%4)*110,y=130+Math.floor(i/4)*70;r3+=`<rect x="${x}" y="${y}" width="100" height="58" rx="4" fill="${n[1].s}"/>`+TL(x+8,y+22,wrap(n[0],14).slice(0,2),{fs:9.5,b:1,c:"#fff",lh:12})});
+ r3+=`<rect x="1110" y="290" width="420" height="96" rx="10" fill="var(--bg2)" stroke="${H.green.b}"/>`+T(1125,312,"EventStorming (Brandolini) · you know this one",{fs:11,b:1})+T(1125,332,"Domain Storytelling (Hofer, Schwentner): one story, actors, work objects",{fs:10.5})+T(1125,350,"User Story Mapping (Patton): the journey laid out",{fs:10.5})+T(1125,372,"shared values: five minutes to learn, behaviour before structure",{fs:10.5,b:1,c:H.green.b})+T(1320,420,"finds the forks between departments in one afternoon",{a:"middle",fs:10.5,c:H.fg2})+T(1320,440,"needs the right people in the room",{a:"middle",fs:10.5,b:1,c:H.orange.b});
+ m+=g("e-r3",r3);
+ // experts radar
+ const ax=["experience","motivation","availability","abstract thinking","flexibility"];
+ let rd=`<rect x="40" y="510" width="760" height="370" rx="16" fill="var(--bg2)" stroke="${H.blue.b}" stroke-width="2"/>`+T(60,540,"WHO TO ASK: five factors, never rank",{fs:12.5,b:1,c:H.blue.b});
+ const cx=260,cy=700,R=110;const pt=(i,r)=>[cx+r*Math.cos(-Math.PI/2+i*2*Math.PI/5),cy+r*Math.sin(-Math.PI/2+i*2*Math.PI/5)];
+ [0.33,0.66,1].forEach(k=>{rd+=`<polygon points="${[0,1,2,3,4].map(i=>pt(i,R*k).join(",")).join(" ")}" fill="none" stroke="${H.n.b}" stroke-width="1"/>`});
+ const vals=[0.95,0.6,0.85,0.5,0.8],vals2=[0.5,0.95,0.4,0.9,0.7];
+ rd+=`<polygon id="e-rad1" class="draw" points="${vals.map((v,i)=>pt(i,R*v).join(",")).join(" ")}" fill="${H.teal.s}" fill-opacity=".35" stroke="${H.teal.s}" stroke-width="2.5"/>`+`<polygon id="e-rad2" class="draw" points="${vals2.map((v,i)=>pt(i,R*v).join(",")).join(" ")}" fill="${H.pink.s}" fill-opacity=".25" stroke="${H.pink.s}" stroke-width="2.5"/>`;
+ ax.forEach((a,i)=>{const p=pt(i,R+28);rd+=T(p[0],p[1]+4,a,{a:"middle",fs:10.5,b:1})});
+ rd+=T(440,620,"the dispatch lead (15 years, rarely free)",{fs:11.5,b:1,c:H.teal.b})+T(440,640,"knows the exceptions; book her early",{fs:10.5,c:H.fg2})+T(440,680,"the new ops analyst (6 months, eager)",{fs:11.5,b:1,c:H.pink.b})+T(440,700,"abstracts well; does not know the exceptions yet",{fs:10.5,c:H.fg2})+T(440,750,"neither is 'the senior one'; pick by the five, and often pick both",{fs:11,b:1})+T(440,770,"curriculum LG 2-2",{fs:9.5,c:H.fg2});
+ m+=g("e-radar",rd);
+ // evolution loop
+ let lp=`<rect x="830" y="510" width="730" height="370" rx="16" fill="var(--bg2)" stroke="${H.green.b}" stroke-width="2"/>`+T(850,540,"THE MODEL IS NEVER FINISHED",{fs:12.5,b:1,c:H.green.b});
+ const lc=[1195,705],lr=110;["talk to experts","change the model","change the code","run it, watch it"].forEach((s,i)=>{const a=-Math.PI/2+i*Math.PI/2,x=lc[0]+lr*Math.cos(a),y=lc[1]+lr*Math.sin(a);lp+=`<circle cx="${x}" cy="${y}" r="38" fill="${H.green.t}" stroke="${H.green.b}" stroke-width="2"/>`+TL(x,y-4,wrap(s,12).slice(0,2),{a:"middle",fs:10,b:1,lh:12})});
+ lp+=`<path id="e-loop" d="M1195 ${705-lr} A${lr} ${lr} 0 1 1 1194.9 ${705-lr}" fill="none" stroke="${H.green.s}" stroke-width="3" stroke-dasharray="8 6" class="bb-flow"/>`+T(1195,860,"evolutionary design: a sustainable model is explored, not declared (agile values, LG 2-10)",{a:"middle",fs:10.5,c:H.fg2});
+ m+=g("e-loop",lp);
+ A+=mp("e-lp","M1195 "+(705-lr)+" A"+lr+" "+lr+" 0 1 1 1194.9 "+(705-lr))+P.token("e-tok",H.green,"v2")+P.motion("e-tok","e-lp",3);
+ m+=cue(60,490,"the interviewer shapes the answer; LG 2-5",H.blue,{st:1});
+ m+=cue(580,490,"field observation, then apprenticing (Hruschka 2019); LG 2-6",H.purple,{st:2,w:300});
+ m+=cue(1100,490,"three methods, one set of values; LG 2-7",H.green,{st:3});
+ m+=quest(560,330,"The dispatch lead says 'nearest free rider, always'. Tuesday's log shows Ravi skipped at 10:09. Which road finds the real rule, and what happens to the lead's answer?",{id:"e-q",st:6,w:480});
+ m+=answer(430,330,"Observation finds it; the interview gave the official rule, which still holds most of the time. Keep both: the model becomes 'nearest free rider unless the bags do not fit', and the lead is the expert who confirms it.",{id:"e-ans",st:7,w:560});
+ m+=hist(350,290,900,"Where the three roads came from",[["2003","Evans, blue book ch. 1","Knowledge crunching: the printed-circuit-board story where the model emerged from conversation, not from a spec","teal"],["2013 and 2021","Brandolini","EventStorming, first a blog post, then the Leanpub book the curriculum cites","orange"],["2014","Patton","User Story Mapping: the journey laid out left to right","blue"],["2019","Hruschka","Business Analysis and Requirements Engineering: field observation and apprenticing, the curriculum's source for LG 2-6","purple"],["2021","Hofer and Schwentner","Domain Storytelling: one concrete story with actors and work objects (cited as 2022 in the curriculum)","green"]],{id:"e-hist",st:8,note:"all three collaborative methods share the same values in LG 2-7 and can be used without DDD"});
+ m+=g("e-anims",A,"anims");
+ screen({ch:"E",kick:"one picture",h2:"Three roads to the model, and who to ask",
+  scene:{w:1600,h:900,svg:sv(1600,900,m),stages:[
+   {cap:"EventStorming is one road. Two more lead to the same model, each with its own bias, and the question of who to ask matters as much as how."},
+   {focus:["e-r1"],cap:"Interview: ask the dispatch lead how a rider is chosen. Fast, and biased: your questions set the agenda, your assumptions stay hidden, and you hear the official story, 'nearest free rider, always'.",pad:30,def:["Interview","a structured conversation around one concrete scenario, shaped by the questions you choose to ask","a neutral recording; the interviewer influences what is said and hears the official rule"]},
+   {focus:["e-r2"],cap:"Observation: sit beside the dispatcher for a morning and write it down. At 10:09 she skips Ravi for a second order from the same kitchen: 'two Meghana bags never fit one bike'. Nobody says that in an interview. Then do ten assignments yourself: apprenticing.",pad:30,def:["Field observation, apprenticing","watch silently and record, asking rarely; then do a small exemplary part of the work yourself","shadowing for a day; apprenticing comes after several observation cycles"]},
+   {focus:["e-r3"],cap:"Collaborative modelling: EventStorming you know; Domain Storytelling tells one concrete story with actors and work objects; User Story Mapping lays the journey out. Same values: one room, five minutes to learn, behaviour before structure.",pad:30,def:["Collaborative modelling","experts, developers and others in one room building shared understanding with a method learnable in five minutes","a DDD-only tool; all three work without DDD, and none produces a class diagram"]},
+   {focus:["e-radar"],cap:"Who to ask: experience, motivation, availability during and after, abstract thinking, flexibility. The 15-year lead and the 6-month analyst score differently; rank is not a factor, and often you want both.",anim:["e-rad1","e-rad2"],pad:30,def:["Domain expert","someone with deep experience in the domain, motivated, available, able to abstract, and flexible","the most senior person in the room; rank is not one of the five factors"]},
+   {focus:["e-loop"],cap:"The loop never closes: talk, change the model, change the code, watch it run, talk again. A model declared up front encodes the first, most biased understanding.",anim:["e-tok"],pad:30,def:["Evolutionary design","the model keeps changing through dialogue and use; sustainable models come from exploration","a design phase followed by a build phase; that freezes the first misunderstanding"]},
+   {cap:"Try it: the official rule and the log disagree. Decide which road settles it before the camera shows it.",dimall:true,focus:["e-q"],pad:140},
+   {focus:["e-ans","e-r2","e-r1"],cap:"Interviews give you the rule as people believe it; observation gives you the rule as it runs. The model needs the second, written in the words of the first.",pad:30},
+   {cap:"Where the three roads came from: one chapter, two methods, one textbook, and a book from 2021.",dimall:true,focus:["e-hist"],pad:60},
+   {cap:"Three roads, five factors, one loop. Walk all three, pick experts by the five, and expect to walk them again."}]},
+  study:`<div class="card"><h4>Lineage <span class="conf est">established</span></h4><p class="src">Interview bias: LG 2-5. Field observation and apprenticing: Hruschka 2019, LG 2-6. EventStorming (Brandolini 2021), Domain Storytelling (Hofer and Schwentner 2022), User Story Mapping (Patton 2014): LG 2-7. Expert selection factors: LG 2-2. Agility and evolutionary design: LG 2-10. The two expert profiles are illustrative.</p></div>
+  <div class="card"><h4>Exam corner · Block E</h4>
+  ${quiz("Which is NOT one of the curriculum's five factors for choosing a domain expert?",[["Availability during and after the project","Listed."],["Seniority in the organisation chart","Not listed; a junior dispatcher may know more than the VP."],["Ability to think abstractly","Listed."],["Flexibility","Listed."]],1,"LG 2-2: experience and knowledge, motivation, availability, abstract thinking, flexibility. Rank is not a factor.")}
+  ${quiz("The observer, after several cycles of watching the dispatcher, assigns ten riders herself under supervision. This technique is:",[["Field observation","That is silent watching and recording."],["Domain Storytelling","A collaborative modelling method, not an observation one."],["An interview","No questions were asked."],["Apprenticing","An expansion of field observation where the observer performs a small exemplary part of the work."]],3,"Hruschka 2019, LG 2-6.")}
+  ${quiz("Which value do EventStorming, Domain Storytelling and User Story Mapping share, according to the curriculum?",[["They require a facilitator certified by the method's author","No certification is required."],["They focus on behaviour and not only on structure, and can be learned in five minutes","LG 2-7 lists both."],["They produce a complete class diagram by the end of the session","They produce shared understanding, not a class diagram."],["They must be run after the model is designed, as validation","They are discovery methods."]],1,"Shared values: close collaboration of stakeholders, lightweight and quick to learn, behaviour before structure, usable with or without DDD.")}
+  <p><b>Examiner question.</b> "Why does DDD rely on evolutionary design?" Because the model lives in the experts' heads and surfaces only through repeated conversation and use; a model fixed up front encodes the first, biased understanding, so sustainable models come from an exploratory, iterative approach aligned with agile values. <span class="conf est">LG 2-10</span></p></div>`});
+ SC[SC.length-1].steps=SC[SC.length-1].scene.stages.map(s=>s.cap);
+})();
+
+/* ================= SCENE F: the agent behind the booth ================= */
+(function(){
+ let m="",A="";
+ m+=g("f-agent",icon("robot",160,140,120,{c:H.blue.s,ink:H.fg,fill:"var(--bg2)"})+T(220,300,"support assistant",{a:"middle",fs:15,b:1})+T(220,320,"an LLM agent in the app",{a:"middle",fs:11,c:H.fg2}));
+ m+=g("f-board",`<rect x="60" y="400" width="420" height="150" rx="14" fill="${H.green.t}" stroke="${H.green.b}" stroke-width="2.5"/>`+T(80,428,"READ MODEL: OrderTracking",{fs:12,b:1,c:H.green.b})+`<rect x="80" y="445" width="380" height="36" rx="6" fill="#fff"/>`+T(270,468,"88213 · delivered 10:36 · on time · Ravi K.",{a:"middle",fs:12,b:1,c:H.ink})+T(270,510,"reading cannot corrupt anything",{a:"middle",fs:11.5,b:1,c:H.green.b})+T(270,530,"the safest thing to hand an agent",{a:"middle",fs:10.5,c:H.fg2}));
+ m+=g("f-chat",`<rect x="520" y="120" width="360" height="130" rx="14" fill="#fff"/>`+T(540,148,"Priya: the food was late and cold,",{fs:12,b:1,c:H.ink})+T(540,168,"I want my money back",{fs:12,b:1,c:H.ink})+`<rect x="540" y="190" width="320" height="44" rx="8" fill="${H.blue.t}"/>`+T(700,210,"assistant drafts: refund ₹100 as goodwill",{a:"middle",fs:11,b:1})+T(700,226,"a proposal, in the form of a command",{a:"middle",fs:9.5,c:H.fg2}));
+ m+=g("f-booth",`<rect x="920" y="330" width="170" height="200" rx="12" fill="${H.purple.s}"/>`+icon("translate",1005,348,40,{c:"#fff",ink:"#fff"})+T(1005,420,"ANTICORRUPTION",{a:"middle",fs:11,b:1,c:"#fff"})+T(1005,436,"LAYER",{a:"middle",fs:11,b:1,c:"#fff"})+T(1005,462,"shape checked",{a:"middle",fs:10,c:"#fff"})+T(1005,478,"limit ₹150 checked",{a:"middle",fs:10,c:"#fff"})+T(1005,494,"orderId exists",{a:"middle",fs:10,c:"#fff"})+T(1005,560,"the agent is a downstream context",{a:"middle",fs:11,b:1,c:H.purple.b}));
+ m+=g("f-gate",P.lockgate(1200,430,H.pink,"f-lock")+P.glass(1230,330,330,200,H.green)+node(1255,355,280,54,{title:"Payments aggregate",sub:"rule: goodwill up to ₹150, late delivery only",icon:"shield",c:H.green,fs:13})+P.sticky(1255,425,280,48,H.pink,["#88213 was delivered on time","so: REFUSED, nothing changed"])+T(1395,505,"LLMs propose, aggregates dispose",{a:"middle",fs:12,b:1,c:H.green.b}));
+ m+=g("f-store",`<rect x="520" y="620" width="1040" height="120" rx="12" fill="var(--bg2)" stroke="${H.green.b}" stroke-width="2"/>`+icon("ledger",550,632,34,{c:H.green.s,ink:H.fg,fill:"var(--bg2)"})+T(580,655,"THE SAME EVENT STORE: every proposal and every refusal is already a fact",{fs:11.5,b:1,c:H.green.b})+[["10:41:02","RefundProposed by agent, ₹100, #88213",H.blue],["10:41:02","RefundRefused: delivered on time",H.pink],["10:41:03","ReplySent: explained the policy",H.n]].map((e,i)=>`<rect x="${560+i*330}" y="680" width="310" height="44" rx="6" fill="${e[2].t}" stroke="${e[2].b}" stroke-width="1.5"/>`+T(570,698,e[0],{fs:10,b:1,c:e[2].b})+T(570,714,e[1],{fs:10,b:1})).join(""));
+ A+=mp("f-p1","M880 215 L920 400")+mp("f-p2","M1090 430 L1180 430")+mp("f-p3","M1180 430 L1100 560 L900 640")+`<g id="f-cmd" class="token"><rect x="-52" y="-13" width="104" height="26" rx="13" fill="${H.pink.s}" stroke="#fff" stroke-width="2"/><text y="4" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">IssueRefund ₹100</text></g>`+P.motion("f-cmd","f-p1",1.2)+`<g id="f-cmd2" class="token"><rect x="-52" y="-13" width="104" height="26" rx="13" fill="${H.pink.s}" stroke="#fff" stroke-width="2"/><text y="4" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">IssueRefund ₹100</text></g>`+P.motion("f-cmd2","f-p2",1)+P.token("f-ref",H.pink,"no")+P.motion("f-ref","f-p3",1.4);
+ m+=cue(60,560,"give an agent a read model freely; it cannot write there",H.green,{st:1});
+ m+=cue(520,260,"a command can be refused; a mutation cannot be undone",H.pink,{st:2});
+ m+=cue(920,540,"shape, limits and identity checked before the aggregate ever sees it",H.purple,{st:3,w:300});
+ m+=cue(1230,540,"the rule wins: the agent never touched state",H.green,{st:4});
+ m+=cue(520,750,"the audit trail needs nothing new; Dispatch replays from the same ledger",H.green,{st:5,w:360});
+ m+=quest(560,780,"Priya says Ravi is going the wrong way and the agent wants to reassign the rider. Allowed? What would you build?",{id:"f-q",st:6,w:480});
+ m+=answer(430,780,"Allowed only as a proposal: ReassignRider is a command into Dispatch through its own booth; the Dispatch aggregate checks the 2-orders rule and the pickup state, and may refuse. The agent never edits the run.",{id:"f-ans",st:7,w:560});
+ m+=g("f-anims",A,"anims");
+ screen({ch:"F",kick:"one picture",h2:"An AI agent is a downstream context behind a translator booth, and the aggregate still decides",
+  scene:{w:1600,h:900,svg:sv(1600,900,m),stages:[
+   {cap:"The curriculum asks for a discussion of AI and DDD and gives no recommendation. This picture is the course's position: everything you learned today already governs an agent."},
+   {focus:["f-agent","f-board"],cap:"Give the assistant the tracking read model. It reads that #88213 was delivered on time and answers in words. A read model cannot be corrupted by reading it.",pad:40,def:["Read model for an agent","a flat, query-only view the agent may read freely","write access, or the aggregate itself; reading cannot break an invariant"]},
+   {focus:["f-chat","f-agent"],cap:"Priya is angry. The assistant drafts a goodwill refund of ₹100. It does not write anything; it proposes a command, IssueRefund, exactly like a WhatsApp bot would.",anim:["f-cmd"],pad:40,def:["Proposal","a command the agent sends and the domain may refuse","a decision; the agent has no authority over state"]},
+   {focus:["f-booth"],cap:"The command crosses into Payments through an Anticorruption Layer: shape checked, limit checked, order id checked. The agent is a downstream context like any other.",pad:60,def:["Agent as a downstream context","the assistant sits outside, behind a translator booth that checks shape, limits and identity","part of the Payments context; nothing an LLM emits enters a model untranslated"]},
+   {focus:["f-gate","f-booth"],cap:"The Payments aggregate applies its rule: goodwill up to ₹150, late deliveries only. #88213 was on time, so it refuses. The agent never touched state. LLMs propose, aggregates dispose.",anim:["f-cmd2","f-lock","f-ref"],pad:30},
+   {focus:["f-store"],cap:"Every proposal and every refusal is already an event in the same store Dispatch replays from. The audit of what the agent did exists before anyone builds it.",pad:40},
+   {cap:"Try it: the agent wants to act on a different context. Decide what is allowed before the camera shows it.",dimall:true,focus:["f-q"],pad:140},
+   {focus:["f-ans","f-booth","f-gate"],cap:"Every context the agent touches gets its own booth and keeps its own gate. Reading is free; writing is always a proposal; the aggregate decides; the ledger remembers.",pad:40},
+   {cap:"Read, propose, translate, decide, record. Five words from five blocks, and nothing new had to be invented to keep an agent safe."}]},
+  study:`<div class="card"><h4>Settled and open</h4><p>Settled: an agent that reads a read model cannot corrupt state; a command passing through an aggregate is bounded by its invariants. Open: who is accountable for a proposal the aggregate accepts but a human would not have made. The curriculum deliberately gives no recommendation (ch. 7.1). <span class="conf con">contested</span></p></div>`});
+ SC[SC.length-1].steps=SC[SC.length-1].scene.stages.map(s=>s.cap);
+})();
+
+screen({ch:"F",kick:"the kit",h2:"Ten decisions you can now make, one line each",lead:"Press M for the map, W for the world, G for the terms. The take-home continues on the rail world.",
+ steps:["Each line is a decision, not a definition. If you can make the decision on your own system tomorrow, the block landed."],
+ draw:()=>{const rows=[["A","A rule with no single owner gets a domain service; a fact others must hear gets an event; a whole aggregate comes back by id from one repository; rule-bound creation gets a factory; code is grouped by meaning.","teal"],["B","Choose a domain model only where rules compound; keep the model in the centre and invert the one arrow to infrastructure; split read and write models only where their shapes fight; let scenarios and the model share one language.","orange"],["C","Cut where the same word changes meaning; make team lines and model lines coincide; discover subdomains in the problem, design contexts in the solution; spend your best people on the core and buy the generic.","purple"],["D","Name the dependency before the pattern (free, up-down, mutual); use Customer-Supplier when you can negotiate, ACL when you cannot, Conformist when the upstream is good, OHS plus Published Language when you are the hub; cross boundaries with events kept in a store.","green"],["E","Walk three roads to the model and know the bias on each; pick experts by five factors, never by rank; expect the model to change.","blue"],["F","Let an agent read freely and propose commands only; the aggregate decides, the event store remembers.","pink"]];
+  let m="";rows.forEach((r,i)=>{m+=`<rect x="40" y="${20+i*76}" width="1100" height="66" rx="12" fill="${H[r[2]].t}" stroke="${H[r[2]].b}" stroke-width="1.5"/>`+`<rect x="52" y="${28+i*76}" width="50" height="50" rx="10" fill="${H[r[2]].s}"/>`+T(77,20+i*76+40,r[0],{a:"middle",fs:20,b:1,c:"#fff"})+TL(118,20+i*76+26,wrap(r[1],125).slice(0,3),{fs:12.5,b:1,lh:16})});
+  m+=callout(40,480,1100,"Take-home: rail-booking strategic design, about 60 minutes, selection only. File takehome-rail-strategic.md. Its key arrives after you submit.",H.orange);return sv(1180,540,m)},
+ study:`<div class="card"><h4>Reading list, short</h4><ul><li>Evans, Domain-Driven Design, 2003: ch. 4 (layers), 5 and 6 (blocks), 14 (context map), 15 (distillation).</li><li>Vernon, Implementing Domain-Driven Design, 2013: ch. 2 (strategic), 4 (architecture), 8 (events), 10 (aggregates).</li><li>Evans, DDD Reference, 2015 (free PDF): one-page pattern summaries, including Partnership and Big Ball of Mud.</li><li>Fowler, Patterns of Enterprise Application Architecture, 2002: ch. 2 and 9.</li><li>Cockburn, Hexagonal Architecture, 2005.</li><li>iSAQB DDD curriculum 2023.2: the learning goals this session was mapped to.</li></ul></div>
+ <div class="card"><h4>Credits</h4><p>Built by Akash Das for education purposes. © Akash Das. Keys: right arrow to advance, M map, W world, G terms, S Live or Study.</p></div>
+ <div class="card"><h4>About the CPSA-A exam</h4><p>There is no module exam for DDD. The Advanced certificate is earned through the 40-hour written assignment and the oral exam, where examiners ask questions of the kind in each exam corner. Practise explaining each decision in three sentences, with your own system as the example.</p></div>`});
+
+/* ---------- terms overlay ---------- */
+const TERMS=[["Domain service","a stateless operation from the domain language that needs more than one aggregate","a manager class, an application service, a dumping ground","DeliveryFeeCalculator.quote","orange"],["Domain event","an immutable past-tense fact raised by an aggregate and delivered to subscribers","a command, a log line, a trigger","OrderAccepted at 10:03:40","orange"],["Repository","a collection-like interface returning whole aggregates by id and storing them","a DAO per table, a query bag","OrderRepository.byId(88213)","green"],["Factory","a named creation that returns a valid aggregate or refuses","a constructor with more arguments","Order.fromCart(cart, address, now)","green"],["Module","a grouping of blocks by meaning in the language","a folder per technical type","ordering/, dispatch/, pricing/","purple"],["Application service","one use case: load, call the domain, save, publish","a place for business rules","CancelOrder","orange"],["Layered architecture","UI, application, domain, infrastructure, each calling downward","three-tier (web, app, db)","Evans ch. 4","orange"],["Ports and adapters","core in the centre, interfaces it owns at the edge, adapters outside, all arrows inward","a six-sided rule","CancelOrder port, Postgres adapter","orange"],["CQRS","separate write model and read model","event sourcing, a mandate","Order aggregate vs OrderTracking row","orange"],["BDD","Given-When-Then examples in the business language, checked automatically","only a test tool","cancel within 60 seconds scenario","orange"],["Problem space","the business as it is, holding subdomains","anything you build","finding food, cooking, delivering","purple"],["Solution space","what you build, holding bounded contexts","the business","Ordering context, Kitchen context","purple"],["Subdomain","a part of the business problem, discovered","a module or a team","Dispatch and ETA","purple"],["Bounded context","an explicit boundary inside which one model and one meaning per word hold","a microservice by definition","Kitchen, where Order is a prep ticket","purple"],["Core / supporting / generic","where we win / needed but plain / solved everywhere","a size ranking","dispatch / menu management / payments","purple"],["Context map","every context and every relationship between them, with U and D and a pattern per line","a deployment diagram","the city in Block D","purple"],["Upstream / downstream","the side whose changes force changes / the side that follows","the direction of data flow","Ordering U, Kitchen D","green"],["Team dependency","free, upstream-downstream, or mutual","a reporting line","Ordering and Dispatch mutual at launch","green"],["Anticorruption layer","a translation layer that keeps an upstream model out of ours","a facade for convenience","Payments and the gateway","green"],["Open Host Service + Published Language","one protocol for many consumers, with a documented shared format","a private API","Ordering's versioned event feed","green"],["Event store","an append-only log of events so subscribers can reprocess","a database backup","Dispatch replays OrderAccepted","green"],["Apprenticing","after observing, doing a small part of the expert's job yourself","shadowing only","assigning ten riders under supervision","blue"]];
+$("#termsTbl").innerHTML=`<tr><th>Term</th><th>It is</th><th>It is not</th><th>In the order</th></tr>`+TERMS.map(t=>`<tr><td><span class="hue" style="background:${H[t[4]].s}"></span><b>${esc(t[0])}</b></td><td>${esc(t[1])}</td><td>${esc(t[2])}</td><td>${esc(t[3])}</td></tr>`).join("");
+
+/* ---------- boot ---------- */
+(function(){let pos=0,md=false;try{pos=+localStorage.getItem("ddd-final-pos")||0;md=localStorage.getItem("ddd-final-mode")==="1"}catch(e){}
+ const h=location.hash.replace("#","");if(/^s\d+$/.test(h))pos=+h.slice(1);
+ setMode(md);go(Math.min(pos,SC.length-1));})();
+</script>
+</content>
+</invoke>
+

@@ -1,0 +1,1003 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>DDD Building Blocks</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one top bar, one full-screen picture per frame. The map is home; every chapter zooms in from it and back out to it. */
+:root{
+  --bg:#0E1218; --surface:#171E27; --surface2:#222C38; --line:#37465599; --line2:#3A4958;
+  --fg:#F2F5F9; --fg2:#C6D0DC; --ink-on:#0E1218;
+  --dom:#6FD08C; --mod:#58B9F6; --ent:#FF9D52; --val:#2FD1BE; --agg:#A88EFF; --rule:#FF6FA8; --root:#FFD24A;
+  --ok:#5BD68A; --bad:#FF6464;
+  --f-disp:"Outfit","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --f-text:"Instrument Sans","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F2F4F7; --surface:#FFFFFF; --surface2:#E8EDF2; --line:#B9C4D099; --line2:#B9C4D0;
+  --fg:#161D27; --fg2:#3B4757; --ink-on:#FFFFFF;
+  --dom:#1C8F47; --mod:#1273C4; --ent:#CF5F08; --val:#0B877F; --agg:#6646E0; --rule:#C92A79; --root:#A87700;
+  --ok:#1C8F47; --bad:#D03434;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-text);font-size:16px;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--root);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr;min-width:0}
+
+/* top bar */
+.bar{display:flex;align-items:center;gap:10px;padding:8px 16px;padding-top:calc(8px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--line2);background:var(--surface);min-width:0}
+.brand{flex:none;border:0;background:none;font:700 17px var(--f-disp);letter-spacing:.01em;padding:6px 8px;border-radius:10px;display:flex;align-items:center;gap:8px}
+.brand svg{width:22px;height:22px}
+.chips{display:flex;gap:6px;overflow-x:auto;min-width:0;flex:1;scrollbar-width:none;padding:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid var(--line2);background:transparent;border-radius:999px;padding:6px 13px;font:600 15px var(--f-disp);color:var(--fg2);white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
+.chip b{font-weight:800;margin-right:5px}
+.chip:hover{color:var(--fg);border-color:var(--fg2)}
+.chip.on{background:var(--c,var(--fg));border-color:var(--c,var(--fg));color:var(--ink-on)}
+.ctl{flex:none;display:flex;align-items:center;gap:6px}
+.ctl .n{font:600 14px var(--f-mono);color:var(--fg2);min-width:54px;text-align:right;margin-right:4px}
+.ib{width:38px;height:38px;border-radius:11px;border:1.5px solid var(--line2);background:var(--surface2);display:grid;place-items:center;font-size:18px;line-height:1}
+.ib:hover{border-color:var(--fg2)}
+.ib.wide{width:auto;padding:0 14px;font:700 15px var(--f-disp)}
+
+/* stage */
+.stage{display:grid;grid-template-rows:auto 1fr auto;min-height:0;min-width:0;padding-inline:clamp(16px,2.4vw,40px);padding-block:clamp(8px,1.6vh,18px) clamp(8px,1.4vh,16px);gap:clamp(6px,1.1vh,12px)}
+.kick{font:700 clamp(12px,1vw,15px) var(--f-disp);letter-spacing:.16em;text-transform:uppercase;color:var(--c,var(--fg2))}
+.ttl{margin:4px 0 0;font:700 clamp(20px,2.5vw,40px)/1.12 var(--f-disp);letter-spacing:-.01em;text-wrap:balance;
+  background:linear-gradient(180deg,var(--fg) 30%,color-mix(in srgb,var(--fg) 62%,var(--c,var(--mod))));-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 color-mix(in srgb,var(--c,var(--mod)) 22%,transparent))}
+.picw{min-height:0;min-width:0;position:relative}
+.picw.hfw{overflow:auto}
+.pic{width:100%;height:100%;display:block}
+.foot{display:flex;align-items:center;gap:16px;min-height:clamp(44px,6.4vh,64px);min-width:0}
+.crux{flex:1;min-width:0;font:600 clamp(15px,1.55vw,25px)/1.25 var(--f-disp);padding:.5em .9em;border-radius:14px;border:2px solid var(--c,var(--line2));background:color-mix(in srgb,var(--c,var(--fg2)) 13%,var(--surface));transition:opacity .45s}
+.crux.hide{opacity:0}
+.crux:empty{display:none}
+.src{flex:0 1 34%;min-width:0;font-size:clamp(11px,.92vw,14px);line-height:1.3;color:var(--fg2);text-align:right}
+.src .bdg{display:inline-block;font:700 .82em var(--f-disp);letter-spacing:.1em;border:1.5px solid var(--fg2);border-radius:6px;padding:1px 6px;margin-right:6px;color:var(--fg)}
+.dots{flex:none;display:flex;gap:6px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--line2)}
+.dots i.on{background:var(--c,var(--fg))}
+@media(max-width:760px){.src{display:none}.brand span{display:none}.ctl .n{display:none}}
+
+/* transitions */
+.picw.in{animation:fin .32s ease-out}
+.picw.zin{animation:zin .45s cubic-bezier(.2,.8,.2,1)}
+.picw.zout{animation:zout .45s cubic-bezier(.2,.8,.2,1)}
+.picw.dive{transition:transform .3s ease-in,opacity .3s ease-in;transform:scale(2.6);opacity:0}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+@keyframes zin{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@keyframes zout{from{opacity:0;transform:scale(1.25)}to{opacity:1;transform:none}}
+
+/* svg grammar */
+.pic text{font-family:var(--f-text)}
+.pic .dsp{font-family:var(--f-disp)}
+.pic .mono,.mono{font-family:var(--f-mono)}
+.pic .caps{letter-spacing:.13em;font-family:var(--f-disp)}
+.t{fill:var(--fg)} .c-2{fill:var(--fg2)}
+.bx{stroke-width:2.5;stroke:var(--line2);fill:var(--surface)}
+.bnd{stroke-width:3.5;stroke-dasharray:14 10;fill-opacity:.07}
+.pt{fill:var(--ink-on)}
+.i2{opacity:.5}
+.st{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.ar path{fill:none;stroke-linecap:round}
+.flow{stroke-dasharray:10 8;animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-36}}
+[data-s],[data-x],[data-dim]{transition:opacity .5s ease}
+.off{opacity:0;pointer-events:none}
+.dim{opacity:.22}
+.go{cursor:pointer}
+.go:hover .pf,.go:focus-visible .pf{filter:brightness(1.15)}
+.go:hover .bx{stroke-width:4}
+.walk{animation:walk 1.8s cubic-bezier(.3,.7,.3,1) both}
+@keyframes walk{from{transform:translateX(-300px)}to{transform:none}}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:.2}to{transform:none;opacity:1}}
+
+/* html frames */
+.hf{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,2vh,26px);max-width:1500px;margin:0 auto;width:100%}
+.hf .off{visibility:hidden}
+.hf .swap.off{display:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,2vw,32px)}
+.panel{border:2.5px solid var(--k);border-radius:22px;overflow:hidden;background:color-mix(in srgb,var(--k) 9%,var(--surface));min-width:0}
+.panel h3{margin:0;padding:.65em 1em;font:800 clamp(15px,1.5vw,24px) var(--f-disp);letter-spacing:.1em;color:var(--ink-on);background:var(--k)}
+.panel ul{list-style:none;margin:0;padding:.7em 1.1em 1em;display:grid;gap:.6em}
+.panel li{display:grid;grid-template-columns:auto 1fr;gap:.7em;align-items:center;font-size:clamp(16px,1.85vw,30px);font-weight:500;line-height:1.2}
+.panel li svg{width:1.15em;height:1.15em}
+.quote{font:500 clamp(15px,1.5vw,24px) var(--f-text);color:var(--fg);border-left:5px solid var(--k,var(--dom));padding:.3em 0 .3em .9em}
+.quote small{display:block;color:var(--fg2);font-size:.78em;margin-top:.2em}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,1.3vw,20px)}
+.card{text-align:left;border:2.5px solid var(--line2);background:var(--surface);border-radius:18px;padding:clamp(12px,1.3vw,20px);min-height:clamp(120px,21vh,210px);display:flex;flex-direction:column;gap:.5em;font-size:clamp(15px,1.55vw,25px);font-weight:600;line-height:1.2;transition:background .3s,border-color .3s}
+.card:hover{border-color:var(--fg2)}
+.card .v{font:800 .72em var(--f-disp);letter-spacing:.1em;visibility:hidden}
+.card .p{font-size:.74em;font-weight:500;color:var(--fg);visibility:hidden;line-height:1.3}
+.card.open .v,.card.open .p{visibility:visible}
+.card.open.yes{border-color:var(--dom);background:color-mix(in srgb,var(--dom) 16%,var(--surface))} .card.open.yes .v{color:var(--dom)}
+.card.open.no{border-color:var(--rule);background:color-mix(in srgb,var(--rule) 14%,var(--surface))} .card.open.no .v{color:var(--rule)}
+.hint{font-size:clamp(13px,1.15vw,18px);color:var(--fg2)}
+.sorter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);gap:clamp(12px,2vw,32px);align-items:stretch}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:center}
+.pk{border:2.5px solid var(--line2);background:var(--surface);border-radius:14px;padding:.7em .6em;font:600 clamp(14px,1.35vw,22px) var(--f-disp);line-height:1.15}
+.pk small{display:block;font:500 .72em var(--f-mono);color:var(--fg2);margin-top:.2em}
+.pk.on{border-color:var(--fg);background:var(--surface2)}
+.rows{display:grid;gap:10px;align-content:center}
+.rw{display:grid;grid-template-columns:clamp(84px,9vw,150px) 1fr auto;align-items:center;gap:14px;border:2.5px solid var(--line2);border-radius:16px;background:var(--surface);padding:clamp(8px,1vw,14px) clamp(10px,1.2vw,18px);min-height:clamp(64px,11vh,104px);transition:border-color .3s,background .3s}
+.rw .nm{font:800 clamp(16px,1.7vw,28px) var(--f-disp);letter-spacing:.06em}
+.rw .q{font-size:clamp(13px,1.15vw,19px);color:var(--fg2);line-height:1.25}
+.rw .a{font-size:clamp(14px,1.4vw,23px);font-weight:600;line-height:1.2;display:block;margin-top:.15em;min-height:1.2em}
+.rw .yn{font:800 clamp(15px,1.5vw,24px) var(--f-disp);padding:.25em .7em;border-radius:999px;color:var(--ink-on);visibility:hidden}
+.rw.y{border-color:var(--ent);background:color-mix(in srgb,var(--ent) 13%,var(--surface))} .rw.y .yn{background:var(--ent);visibility:visible}
+.rw.nn{border-color:var(--val);background:color-mix(in srgb,var(--val) 13%,var(--surface))} .rw.nn .yn{background:var(--val);visibility:visible}
+.verdict{border-radius:16px;padding:.55em .9em;font:800 clamp(17px,1.9vw,32px) var(--f-disp);text-align:center;border:2.5px dashed var(--line2);color:var(--fg2);min-height:2.3em;display:grid;place-items:center}
+.verdict.e{background:var(--ent);border:2.5px solid var(--ent);color:var(--ink-on)} .verdict.v{background:var(--val);border:2.5px solid var(--val);color:var(--ink-on)}
+.verdict small{display:block;font:600 .55em var(--f-text);letter-spacing:0}
+.qc{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.3vw,18px)}
+.qi{border:2.5px solid var(--line2);border-radius:16px;background:var(--surface);padding:clamp(10px,1.1vw,16px);display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;transition:border-color .3s,background .3s}
+.qi .lbl{font:600 clamp(15px,1.5vw,24px) var(--f-disp);line-height:1.2}
+.qi .bt{display:flex;gap:8px}
+.qi .fb{grid-column:1/-1;font-size:clamp(13px,1.2vw,19px);min-height:1.3em;line-height:1.25}
+.ch{border:2.5px solid var(--line2);background:var(--surface2);border-radius:999px;padding:.35em 1em;font:700 clamp(13px,1.2vw,19px) var(--f-disp)}
+.ch:hover{border-color:var(--fg)}
+.ch.right{background:var(--ok);border-color:var(--ok);color:var(--ink-on)}
+.ch.wrong{background:var(--bad);border-color:var(--bad);color:var(--ink-on)}
+.qi.done{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--surface))}
+.mcq h3{margin:0 0 .6em;font:700 clamp(18px,2vw,34px)/1.2 var(--f-disp);text-wrap:balance}
+.mcq .pos{font:700 clamp(12px,1vw,15px) var(--f-disp);letter-spacing:.14em;color:var(--fg2);margin-bottom:.5em}
+.opts{display:grid;gap:10px}
+.op{text-align:left;border:2.5px solid var(--line2);background:var(--surface);border-radius:14px;padding:.6em .9em;font-size:clamp(15px,1.5vw,25px);font-weight:500;display:grid;grid-template-columns:auto 1fr;gap:.7em;line-height:1.25}
+.op b{font:800 1em var(--f-disp)}
+.op:hover{border-color:var(--fg2)}
+.op .fbk{grid-column:2;font-size:.8em;display:none}
+.op.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--surface))}
+.op.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--surface))}
+.op.right .fbk,.op.wrong .fbk{display:block}
+.lab{height:100%;display:grid;grid-template-rows:auto 1fr;gap:8px;min-height:0}
+.labc{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lb{border:2.5px solid var(--line2);background:var(--surface2);border-radius:12px;padding:.5em 1em;font:700 clamp(13px,1.25vw,20px) var(--f-disp)}
+.lb:hover{border-color:var(--fg)}
+.lb.pri{border-color:var(--ok)} .lb.dng{border-color:var(--bad)}
+.labp{min-height:0}
+@media(max-width:900px){.cards{grid-template-columns:1fr 1fr}.two,.sorter,.qc{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* step captions, world overlay, widgets */
+.crux.cap{font-weight:600}
+.crux .stp{display:inline-block;font:800 .72em var(--f-mono);letter-spacing:.08em;color:var(--c,var(--fg2));margin-right:.7em;vertical-align:middle}
+.world[hidden]{display:none}
+.world{position:fixed;inset:0;z-index:50;background:color-mix(in srgb,var(--bg) 82%,transparent);display:grid;place-items:center;padding:3vh 3vw}
+.worldin{width:min(1500px,100%);height:min(92vh,100%);background:var(--surface);border:2px solid var(--line2);border-radius:22px;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+.worldbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line2);font:800 clamp(13px,1.1vw,17px) var(--f-disp);letter-spacing:.1em}
+.worldpic{min-height:0}
+.worldpic svg{width:100%;height:100%;display:block}
+.wz{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:10px;min-height:0}
+.wz .ask{font:600 clamp(16px,1.6vw,26px) var(--f-disp);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.wz .ask .q{flex:1;min-width:0}
+.wz .ask .lb{font-size:clamp(13px,1.2vw,19px)}
+.wz .body{min-height:0}
+.wz .res{font:600 clamp(14px,1.35vw,22px) var(--f-text);min-height:2.6em;border:2.5px dashed var(--line2);border-radius:14px;padding:.5em .9em;color:var(--fg2);display:flex;align-items:center;gap:12px}
+.wz .res.ok{border-style:solid;border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--surface));color:var(--fg)}
+.wz .res.bad{border-style:solid;border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--surface));color:var(--fg)}
+.wz .res.note{border-style:solid;border-color:var(--root);background:color-mix(in srgb,var(--root) 12%,var(--surface));color:var(--fg)}
+.lb.sel{background:var(--fg);color:var(--ink-on);border-color:var(--fg)}
+.lb.in{border-color:var(--agg)} .lb.in.sel{background:var(--agg);border-color:var(--agg);color:var(--ink-on)}
+.lb.out{border-color:var(--line2)} .lb.out.sel{background:var(--fg2);border-color:var(--fg2);color:var(--ink-on)}
+.grid3{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr);gap:clamp(12px,1.6vw,28px);min-height:0;height:100%}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.fc{text-align:left;border:2.5px solid var(--line2);background:var(--surface);border-radius:12px;padding:.5em .7em;font:600 clamp(13px,1.2vw,19px) var(--f-disp);line-height:1.15;display:flex;gap:.5em;align-items:center}
+.fc i{flex:none;width:1.1em;height:1.1em;border-radius:4px;border:2px solid var(--line2);display:inline-grid;place-items:center;font-style:normal;font-size:.8em}
+.fc.on{border-color:var(--mod);background:color-mix(in srgb,var(--mod) 14%,var(--surface))} .fc.on i{background:var(--mod);border-color:var(--mod);color:var(--ink-on)}
+.fc.need{box-shadow:inset 0 0 0 2px var(--ok)} .fc.miss{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--surface))}
+.fc.extra{border-color:var(--root)}
+.tt{display:grid;gap:10px;align-content:center}
+.tr{display:grid;grid-template-columns:clamp(74px,8vw,130px) 1fr auto;align-items:center;gap:12px;border:2.5px solid var(--line2);border-radius:16px;background:var(--surface);padding:clamp(8px,.9vw,12px) clamp(10px,1.2vw,18px);transition:border-color .3s,background .3s}
+.tr .nm{font:800 clamp(15px,1.5vw,24px) var(--f-disp);letter-spacing:.06em}
+.tr .q{font-size:clamp(13px,1.15vw,18px);color:var(--fg2);line-height:1.25}
+.tr .why{font-size:clamp(13px,1.15vw,18px);line-height:1.25;display:block;margin-top:.15em;min-height:1.2em}
+.tr .yn{display:flex;gap:6px}
+.tr.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--surface))}
+.tr.off2{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--surface))}
+.cands{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cand{display:flex;align-items:center;gap:6px;border:2.5px solid var(--line2);border-radius:14px;padding:6px 8px 6px 14px;font:700 clamp(14px,1.3vw,21px) var(--f-disp)}
+.cand .lb{padding:.3em .7em;font-size:.85em}
+.outp{font:500 clamp(13px,1.2vw,19px)/1.45 var(--f-mono);border:2.5px solid var(--line2);border-radius:14px;background:var(--surface2);padding:.7em 1em;min-height:7em;white-space:pre-wrap}
+.outp b{font-weight:600}
+.outp .ok{color:var(--ok)} .outp .bad{color:var(--bad)} .outp .warn{color:var(--root)}
+.pbar{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:900px){.grid3{grid-template-columns:1fr}.facts{grid-template-columns:1fr}}
+</style>
+
+<div class="app">
+  <header class="bar">
+    <button class="brand" id="home" title="Back to the map (M)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><circle cx="9" cy="9" r="3.2" fill="var(--ent)"/><rect x="12.5" y="12.5" width="6" height="6" rx="1.6" fill="var(--val)"/></svg>
+      <span>DDD Building Blocks</span>
+    </button>
+    <nav class="chips" id="chips" aria-label="Chapters"></nav>
+    <div class="ctl">
+      <span class="n" id="count"></span>
+      <button class="ib" id="prev" title="Back (left arrow)" aria-label="Back">&#8592;</button>
+      <button class="ib" id="next" title="Next (right arrow or space)" aria-label="Next">&#8594;</button>
+      <button class="ib wide" id="worldbtn" title="The library's records (W)">World</button>
+      <button class="ib wide" id="termsbtn" title="Every term defined (G)">Terms</button>
+      <button class="ib" id="theme" title="Light or dark" aria-label="Switch light or dark">&#9680;</button>
+    </div>
+  </header>
+  <div class="world" id="world" hidden><div class="worldin"><div class="worldbar"><span>THE WORLD · Bright Street Public Library · the records every screen uses</span><button class="ib" id="worldclose" aria-label="Close">&#10005;</button></div><div class="worldpic" id="worldpic"></div></div></div>
+  <div class="world" id="terms" hidden><div class="worldin"><div class="worldbar"><span>THE TERMS · what each word means, what it does not mean, and where it sits in the library</span><button class="ib" id="termsclose" aria-label="Close">&#10005;</button></div><div class="worldpic" id="termspic"></div></div></div>
+  <main class="stage" id="stage">
+    <div class="head"><div class="kick" id="kick"></div><h1 class="ttl" id="ttl"></h1></div>
+    <div class="picw" id="pic"></div>
+    <div class="foot"><div class="crux" id="crux"></div><div class="src" id="src"></div><div class="dots" id="dots"></div></div>
+  </main>
+</div>
+<script>
+(()=>{
+/* ---------- drawing grammar ---------- */
+const KINDS=['dom','mod','ent','val','agg','rule','root','ok','bad'];
+let kcss='.b-n{stroke:var(--line2);fill:var(--surface)}.f-n{fill:var(--fg2)}.s-n{stroke:var(--fg2)}.a-n path{stroke:var(--fg2)}.a-n polygon{fill:var(--fg2)}.f-s2{fill:var(--surface2)}.f-fg{fill:var(--fg)}';
+KINDS.forEach(k=>{kcss+=`.b-${k}{stroke:var(--${k});fill:color-mix(in srgb,var(--${k}) 15%,var(--surface))}.f-${k}{fill:var(--${k})}.s-${k}{stroke:var(--${k})}.c-${k}{fill:var(--${k})}.a-${k} path{stroke:var(--${k})}.a-${k} polygon{fill:var(--${k})}`});
+document.body.appendChild(Object.assign(document.createElement('style'),{textContent:kcss}));
+
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const A=o=>(o.s?` data-s="${o.s}"`:'')+(o.x?` data-x="${o.x}"`:'')+(o.dim?` data-dim="${o.dim}"`:'')+(o.go!=null?` data-go="${o.go}" tabindex="0" role="button"`:'');
+const T=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-size="${o.sz||24}" text-anchor="${o.a||'middle'}" font-weight="${o.w||500}" class="t ${o.k?'c-'+o.k:''} ${o.cls||''}"${A(o)}>${esc(s)}</text>`;
+const TL=(x,y,lines,o={})=>lines.map((l,i)=>T(x,y+i*(o.lh||(o.sz||24)*1.3),l,o)).join('');
+const R=(x,y,w,h,o={})=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r??16}" class="bx b-${o.k||'n'} ${o.cls||''}"${A(o)}/>`;
+const B=(x,y,w,h,o={})=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r??28}" class="bnd s-${o.k||'agg'} f-${o.k||'agg'}"${A(o)}/>`;
+const GR=(inner,o={})=>`<g${A(o)} class="${o.cls||''}">${inner}</g>`;
+const tw=(s,sz)=>[...s].reduce((a,c)=>a+(/[A-Z₹MW%]/.test(c)?.71:/[ .,:·'’il1]/.test(c)?.32:.57),0)*sz;
+function P(cx,cy,s,o={}){const sz=o.sz||20,w=o.w||tw(s,sz)+sz*1.6,h=sz*1.9;
+  return `<g${A(o)} class="${o.go!=null?'go':''}"><rect x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}" rx="${h/2}" class="pf f-${o.k||'n'}"/><text x="${cx}" y="${cy+sz*0.35}" font-size="${sz}" text-anchor="middle" font-weight="700" class="pt ${o.mono?'mono':'dsp'}">${esc(s)}</text></g>`}
+function C(cx,cy,s,o={}){const sz=o.sz||20,w=o.w||tw(s,sz)+sz*1.5,h=sz*1.9;
+  return `<g${A(o)}><rect x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}" rx="${h/2}" class="bx b-${o.k||'val'}"/><text x="${cx}" y="${cy+sz*0.35}" font-size="${sz}" text-anchor="middle" font-weight="600" class="t ${o.mono?'mono':''}">${esc(s)}</text></g>`}
+function N(x,y,w,h,title,sub,o={}){const sz=o.sz||26;let s=R(x,y,w,h,{k:o.k||'n',r:o.r});
+  if(sub){s+=T(x+w/2,y+h/2-3,title,{sz,w:700,cls:'dsp'})+T(x+w/2,y+h/2+sz*0.95,sub,{sz:Math.round(sz*0.72),k:'2',cls:o.mono?'mono':''})}
+  else s+=T(x+w/2,y+h/2+sz*0.35,title,{sz,w:700,cls:'dsp'});
+  if(o.crown)s+=crown(x+30,y-4);
+  return `<g${A(o)} class="${o.go!=null?'go':''}">${s}</g>`}
+function AR(x1,y1,x2,y2,o={}){const c=o.curve||0;const mx=(x1+x2)/2-(y2-y1)*c,my=(y1+y2)/2+(x2-x1)*c;
+  const ang=Math.atan2(y2-(c?my:y1),x2-(c?mx:x1));const hl=o.head===false?0:17;
+  const ex=x2-Math.cos(ang)*hl*0.8,ey=y2-Math.sin(ang)*hl*0.8;
+  const d=c?`M${x1} ${y1}Q${mx} ${my} ${ex.toFixed(1)} ${ey.toFixed(1)}`:`M${x1} ${y1}L${ex.toFixed(1)} ${ey.toFixed(1)}`;
+  const p=(a,l)=>`${(x2-Math.cos(ang+a)*l).toFixed(1)},${(y2-Math.sin(ang+a)*l).toFixed(1)}`;
+  let s=`<path d="${d}" stroke-width="${o.w||3.5}" class="${o.flow?'flow':''}"${o.dash&&!o.flow?' stroke-dasharray="9 8"':''}/>`;
+  if(hl)s+=`<polygon points="${x2},${y2} ${p(0.42,hl)} ${p(-0.42,hl)}"/>`;
+  if(o.label)s+=T(o.lx??mx,o.ly??(my-12),o.label,{sz:o.lsz||18,w:700,k:o.lk,cls:'dsp'});
+  return `<g${A(o)} class="ar a-${o.k||'n'}">${s}</g>`}
+const IC={
+  person:k=>`<circle cx="0" cy="-30" r="17" class="f-${k}"/><path d="M-30 34v-14a30 30 0 0 1 60 0v14z" class="i2 f-${k}"/>`,
+  book:k=>`<rect x="-22" y="-30" width="44" height="60" rx="5" class="i2 f-${k}"/><rect x="-22" y="-30" width="11" height="60" rx="4" class="f-${k}"/><rect x="-3" y="-17" width="18" height="6" rx="3" class="f-${k}"/>`,
+  shield:k=>`<path d="M0 -32L26 -22V2C26 18 14 28 0 34C-14 28 -26 18 -26 2V-22Z" class="i2 f-${k}"/><path d="M-11 0l8 9 15-18" class="st s-${k}"/>`,
+  car:k=>`<path d="M-56 12v-14q0-9 12-11l16-3 13-17q4-5 11-5h24q7 0 11 5l12 17q15 2 15 14v14z" class="i2 f-${k}"/><circle cx="-28" cy="14" r="12" class="f-${k}"/><circle cx="30" cy="14" r="12" class="f-${k}"/>`,
+  cup:k=>`<path d="M-20 -18h36v22a15 15 0 0 1-15 15h-6a15 15 0 0 1-15-15z" class="i2 f-${k}"/><path d="M16 -10h6a9 9 0 0 1 0 18h-6" class="st s-${k}"/>`,
+  wifi:k=>`<path d="M-30 -8a42 42 0 0 1 60 0M-19 5a26 26 0 0 1 38 0" class="st s-${k}"/><circle cx="0" cy="18" r="6" class="f-${k}"/>`,
+  lock:k=>`<rect x="-16" y="-6" width="32" height="26" rx="6" class="f-${k}"/><path d="M-10 -6v-8a10 10 0 0 1 20 0v8" class="st s-${k}"/>`,
+  lens:k=>`<circle cx="-4" cy="-4" r="17" class="st s-${k}"/><path d="M9 9l15 15" class="st s-${k}"/>`,
+  door:k=>`<rect x="-20" y="-32" width="40" height="64" rx="5" class="i2 f-${k}"/><circle cx="10" cy="2" r="4.5" class="f-${k}"/>`,
+  tick:k=>`<circle r="17" class="f-${k}"/><path d="M-8 0l6 7 11-13" class="st" style="stroke:var(--ink-on)"/>`,
+  cross:k=>`<circle r="17" class="f-${k}"/><path d="M-7 -7l14 14M7 -7l-14 14" class="st" style="stroke:var(--ink-on)"/>`,
+};
+const I=(n,x,y,s=1,k='n',o={})=>`<g transform="translate(${x} ${y}) scale(${s})"${A(o)}>${IC[n](k)}</g>`;
+const crown=(x,y,o={})=>`<g transform="translate(${x} ${y})"${A(o)}><path d="M-20 10L-24-12-10-2 0-18 10-2 24-12 20 10Z" class="f-root" style="stroke:var(--bg);stroke-width:2.5"/></g>`;
+const svg=(inner,label)=>`<svg class="pic" viewBox="0 0 1600 800" role="img" aria-label="${esc(label||'diagram')}">${inner}</svg>`;
+/* panel with a solid label column, ByteByteGo style */
+function LP(x,y,w,h,cw,k,head,o={}){
+  return `<g${A(o)}>`+R(x,y,w,h,{k,r:20})+`<path d="M${x+20} ${y}h${cw-20}v${h}h-${cw-20}a20 20 0 0 1-20-20v-${h-40}a20 20 0 0 1 20-20z" class="f-${k}"/>`+
+    head.map((l,i)=>`<text x="${x+cw/2}" y="${y+h/2-(head.length-1)*13+i*27+7}" font-size="${i?18:21}" font-weight="${i?600:800}" text-anchor="middle" class="pt dsp">${esc(l)}</text>`).join('')+(o.body||'')+`</g>`}
+/* lettered panel for acronym devices */
+function LT(x,y,w,h,k,letter,name,body,o={}){
+  return `<g${A(o)}>`+R(x,y,w,h,{k,r:22})+`<path d="M${x+22} ${y}h${w-44}a22 22 0 0 1 22 22v88h-${w}v-88a22 22 0 0 1 22-22z" class="f-${k}"/>`+
+    `<text x="${x+30}" y="${y+84}" font-size="84" font-weight="800" class="pt dsp">${letter}</text>`+
+    `<text x="${x+w-24}" y="${y+66}" font-size="${o.nsz||23}" font-weight="800" text-anchor="end" class="pt dsp caps">${esc(name.toUpperCase())}</text>`+body+`</g>`}
+const svgI=(n,k)=>`<svg viewBox="-20 -20 40 40" aria-hidden="true">${IC[n](k)}</svg>`;
+function isnot(k,isT,isRows,notT,notRows,extra=''){
+  return `<div class="hf"><div class="two"><div class="panel" style="--k:var(--${k})"><h3>${isT}</h3><ul>${isRows.map(r=>`<li>${svgI('tick',k)}<span>${r}</span></li>`).join('')}</ul></div>`+
+    `<div class="panel" style="--k:var(--rule)" data-s="1"><h3>${notT}</h3><ul>${notRows.map(r=>`<li>${svgI('cross','rule')}<span>${r}</span></li>`).join('')}</ul></div></div>${extra}</div>`}
+function story(cards,o={}){const w=470,g=35;return cards.map((c,i)=>{const x=60+i*(w+g);const L=[].concat(c);
+  return GR(R(x,o.y||16,w,L.length>1?92:74,{k:'mod',r:14})+TL(x+w/2,(o.y||16)+(L.length>1?38:46),L,{sz:21,w:600,lh:28}),{})}).join('')}
+
+const CH=[['Map','fg','Map'],['The world','fg','World'],['Domain','dom','Domain'],['Model','mod','Model'],['Entity','ent','Entity'],['Value object','val','Value object'],['Entity or value?','fg','3T check'],['Aggregate','agg','Aggregate'],['Aggregate root','root','Root'],['Scene to model','fg','SCENE'],['Kit and check','fg','Kit']];
+const F=[];const fr=o=>F.push(o);
+const EST='ESTABLISHED',DEV='COURSE DEVICE';
+
+function TBL(x,y,cols,rows,o={}){const sz=o.sz||19,rh=o.rh||Math.round(sz*1.9),W=cols.reduce((a,c)=>a+c.w,0),H=rh*(rows.length+1);
+ let s=R(x,y,W,H,{k:'n',r:12});
+ s+=`<path d="M${x+12} ${y}h${W-24}a12 12 0 0 1 12 12v${rh-12}h-${W}v-${rh-12}a12 12 0 0 1 12-12z" class="f-${o.k||'fg'}"/>`;
+ let cx=x;cols.forEach(c=>{s+=`<text x="${cx+14}" y="${y+rh*0.66}" font-size="${Math.round(sz*0.8)}" font-weight="800" class="pt dsp caps">${esc(c.h)}</text>`;cx+=c.w});
+ rows.forEach((r,i)=>{const ry=y+rh*(i+1);if(o.hl&&o.hl.includes(i))s+=`<rect x="${x+3}" y="${ry+2}" width="${W-6}" height="${rh-4}" rx="8" class="f-${o.hk||'ent'}" opacity=".2"/>`;
+   if(i)s+=`<line x1="${x+10}" y1="${ry}" x2="${x+W-10}" y2="${ry}" class="st s-n" style="stroke-width:1.5;opacity:.45"/>`;
+   let cx2=x;r.forEach((cell,j)=>{const c=cols[j];const v=(cell&&typeof cell==='object')?cell:{t:cell};s+=`<text x="${cx2+14}" y="${ry+rh*0.66}" font-size="${sz}" font-weight="${v.w||(j===0?700:500)}" class="t ${(c.mono||v.mono)?'mono':''} ${v.k?'c-'+v.k:''}">${esc(v.t)}</text>`;cx2+=c.w})});
+ return `<g${A(o)}>${s}</g>`}
+function OUT(x,y,w,lines,o={}){const sz=o.sz||20,lh=Math.round(sz*1.5),h=lh*lines.length+Math.round(sz*2.4);
+ let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" class="bx b-${o.k||'n'}" style="fill:var(--surface2)"/>`;
+ s+=T(x+18,y+sz*1.25,o.title||'OUTPUT',{a:'start',sz:Math.round(sz*0.72),w:800,cls:'caps',k:(o.k&&o.k!=='n')?o.k:'2'});
+ lines.forEach((l,i)=>{const v=(l&&typeof l==='object')?l:{t:l};s+=T(x+18,y+sz*2.1+i*lh+sz*0.35,v.t,{a:'start',sz,w:v.w||500,k:v.k,cls:'mono'})});
+ return `<g${A(o)}>${s}</g>`}
+const WORLD={
+ members:[['M-4412','R. Sharma','4'],['M-7306','R. Sharma','0'],['M-2090','A. Iyer','1']],
+ titles:[['Dune','Frank Herbert','6'],['Foundation','Isaac Asimov','2'],['Emma','Jane Austen','1'],['Ulysses','James Joyce','1'],['Beloved','Toni Morrison','1']],
+ copies:[['C-44219','Dune','with M-4412'],['C-44220','Dune','on shelf'],['C-44221','Dune','on shelf'],['C-44222','Dune','at repair'],['C-44223','Dune','on shelf'],['C-44224','Dune','on shelf'],['C-51001','Foundation','with M-2090'],['C-51002','Foundation','on shelf']],
+ loans:[['L-1','M-4412','C-44219 · Dune','27 Oct'],['L-2','M-4412','C-60012 · Emma','22 Oct'],['L-3','M-4412','C-60340 · Ulysses','24 Oct'],['L-4','M-4412','C-61105 · Beloved','25 Oct'],['L-5','M-2090','C-51001 · Foundation','11 Oct · 3 days late']],
+ rules:['A member holds at most 5 open loans.','A loan lasts 14 days.','A late return costs ₹10 for each day.']};
+const MCOLS=[{h:'Member',w:150,mono:1},{h:'Name',w:190},{h:'Open loans',w:150}];
+const TCOLS=[{h:'Title',w:170},{h:'Author',w:200},{h:'Copies',w:110}];
+const CCOLS=[{h:'Barcode',w:150,mono:1},{h:'Title',w:160},{h:'Where it is',w:190}];
+const LCOLS=[{h:'Loan',w:90,mono:1},{h:'Member',w:130,mono:1},{h:'Copy',w:270,mono:1},{h:'Due',w:220}];
+function worldPic(){return svg(
+  T(60,52,'TODAY IS TUESDAY, 14 OCTOBER 2026',{a:'start',sz:18,w:800,cls:'caps',k:'2'})+
+  T(60,100,'MEMBERS',{a:'start',sz:19,w:800,cls:'caps',k:'ent'})+TBL(60,112,MCOLS,WORLD.members,{hl:[0,1],sz:19})+
+  T(60,320,'TITLES',{a:'start',sz:19,w:800,cls:'caps',k:'mod'})+TBL(60,332,TCOLS,WORLD.titles,{sz:19})+
+  T(600,100,'COPIES OF DUNE AND FOUNDATION',{a:'start',sz:19,w:800,cls:'caps',k:'ent'})+TBL(600,112,CCOLS,WORLD.copies,{hl:[0],sz:19})+
+  T(1160,100,'OPEN LOANS',{a:'start',sz:19,w:800,cls:'caps',k:'ent'})+TBL(1160,112,[{h:'Loan',w:70,mono:1},{h:'Member',w:100,mono:1},{h:'Copy',w:0,mono:1},{h:'Due',w:220}].map((c,i)=>i===2?{h:'Copy',w:0,mono:1}:c).filter(c=>c.w),WORLD.loans.map(r=>[r[0],r[1],r[3]]),{hl:[4],hk:'rule',sz:19})+
+  T(1160,350,'RULES ON THE WALL',{a:'start',sz:19,w:800,cls:'caps',k:'rule'})+WORLD.rules.map((r,i)=>R(1160,364+i*58,400,48,{k:'rule',r:12})+T(1180,395+i*58,r,{a:'start',sz:19,w:600})).join('')+
+  T(60,640,'FOUR THINGS PLANTED ON PURPOSE',{a:'start',sz:19,w:800,cls:'caps',k:'root'})+
+  [['Two members are both called R. Sharma.','Which one has Dune?'],['Six copies of Dune look identical.','Does the library care which?'],['M-4412 holds 4 of the 5 allowed.','One more is allowed. Two more is not.'],['M-2090 is 3 days late with Foundation.','A ₹30 fine may be raised a moment later.']].map((w,i)=>R(60+i*375,660,355,110,{k:'root',r:14})+T(78+i*375,700,w[0],{a:'start',sz:18,w:700})+T(78+i*375,738,w[1],{a:'start',sz:18,k:'2'})).join('')
+ ,'The world: members, titles, copies, loans and rules')}
+
+function DEF(x,y,w,k,term,is,not,o={}){const h=o.h||104,cw=o.cw||230;
+  return LP(x,y,w,h,cw,k,[term],{...o,body:T(x+cw+26,y+42,'IS',{a:'start',sz:15,w:800,cls:'caps',k})+T(x+cw+78,y+42,is,{a:'start',sz:o.sz||21,w:600})+T(x+cw+26,y+80,'IS NOT',{a:'start',sz:15,w:800,cls:'caps',k:'rule'})+T(x+cw+108,y+80,not,{a:'start',sz:o.sz||21})})}
+const TERMS=[
+ ['System','n','The software: the programs, screens and data stores the library runs.','The library itself, or any one area of its work.','The library’s software, with its desk screen and kiosk.'],
+ ['Domain','dom','One area of the library’s work, as it happens with or without software.','A class, a module, a database table or an SAP thing.','Lending: borrowing, returning, reserving, renewing.'],
+ ['Subdomain','dom','One part of a larger domain, when the whole business is treated as the domain.','A separate software system.','Lending, Catalogue, Accounts and Events, inside the library.'],
+ ['Model','mod','The small drawing we keep of that work: the few concepts, rules and words that answer one question.','The database schema, a signed class diagram, or a full copy of the business.','Member, Loan, Copy, the limit of 5, the due date.'],
+ ['Ubiquitous language','mod','The domain’s own words, used the same way in talk, in diagrams and in code.','A glossary document kept by analysts.','Title and Copy, never “the book”.'],
+ ['Element','mod','One symbol in the model, such as Member or Loan.','The whole model.','Member is an element. So is the due date.'],
+ ['Entity','ent','An element the business tells apart from its look-alikes and follows over time: which one?','Any record that happens to have an ID column.','Member M-4412, as against Member M-7306.'],
+ ['Identity','ent','What tells one entity from another, and stays the same while its details change.','A database key chosen by a developer.','M-4412, the member number.'],
+ ['Value object','val','An element that describes, measures or labels: what, how much, when. Any equal one will do.','A thing stored as a number; storage decides nothing.','The due date 27 Oct, the loan period of 14 days.'],
+ ['Invariant','rule','A rule that must be true after every saved change.','A preference, a display rule or a quality goal.','A member holds at most 5 open loans.'],
+ ['Aggregate','agg','A group of elements changed and saved together as one unit, drawn around an invariant.','A table join, a screen, or everything a thing “has”.','Member M-4412 together with her open loans.'],
+ ['Aggregate root','root','The one entity in the group that everyone outside must go through.','The biggest table or the parent key.','Member is the root. A loan is reached only through its member.']];
+function termsPic(){const cols=[190,560,430,380];const x0=40;let s=T(x0,48,'TERM',{a:'start',sz:16,w:800,cls:'caps',k:'2'})+T(x0+cols[0],48,'WHAT IT IS',{a:'start',sz:16,w:800,cls:'caps',k:'2'})+T(x0+cols[0]+cols[1],48,'WHAT IT IS NOT',{a:'start',sz:16,w:800,cls:'caps',k:'2'})+T(x0+cols[0]+cols[1]+cols[2],48,'IN THE LIBRARY',{a:'start',sz:16,w:800,cls:'caps',k:'2'});
+  const wrap=(t,n)=>{const w=t.split(' '),out=[];let l='';w.forEach(x=>{if((l+' '+x).trim().length>n){out.push(l.trim());l=x}else l=(l+' '+x)});if(l.trim())out.push(l.trim());return out};
+  TERMS.forEach((r,i)=>{const y=70+i*60;s+=`<line x1="${x0}" y1="${y}" x2="1560" y2="${y}" class="st s-n" style="stroke-width:1.5;opacity:.4"/>`;
+    s+=P(x0+90,y+30,r[0].toUpperCase(),{k:r[1],sz:14,w:176})+TL(x0+cols[0],y+25,wrap(r[2],62),{a:'start',sz:16,w:600,lh:21})+TL(x0+cols[0]+cols[1],y+25,wrap(r[3],48),{a:'start',sz:16,lh:21})+TL(x0+cols[0]+cols[1]+cols[2],y+25,wrap(r[4],42),{a:'start',sz:16,lh:21})});
+  return svg(s,'Every term of the session with what it is, what it is not and the library example')}
+/* ================= MAP ================= */
+const ST=(x,n,name,q,y=690,w=360)=>`<g data-go="${n}" tabindex="0" role="button" class="go">`+R(x,y,w,80,{k:'n',r:18})+`<circle cx="${x+44}" cy="${y+40}" r="26" class="f-fg"/><text x="${x+44}" y="${y+49}" font-size="25" font-weight="800" text-anchor="middle" class="pt dsp">${n}</text>`+T(x+86,y+34,name,{a:'start',sz:20,w:800,cls:'dsp'})+T(x+86,y+62,q,{a:'start',sz:16,k:'2'})+`</g>`;
+fr({ch:0,kick:'The whole session on one map · click any station',title:'One library, three zoom levels, and the blocks a model is made of.',
+  src:'Built by Akash Das for education purposes.',
+  caps:['Domain-Driven Design builds software around a model of the business’s work, in the business’s own words. Three words carry the whole idea, and the map defines each one.','A system is the software: programs, screens, data stores. It serves several areas of work. One of them is lending.','A domain is one area of work as it really happens, with or without software. It is not a class, a module or a database. It is the activity.','A model is the small drawing we keep of that work: the few concepts, rules and words that answer one question. It is not the schema and not a copy of the business.','A model is made of elements. Each element is one of two kinds, entity or value object; elements are grouped into aggregates; each aggregate has one root.','Four more stations: the world we use all day, the entity-or-value check, the whole method, and the kit.'],
+  html:()=>svg(
+    GR(R(60,14,1480,48,{k:'n',r:24})+T(800,45,'DOMAIN-DRIVEN DESIGN: build the software around a model of the business’s work, in the business’s own words.',{sz:21,w:700,cls:'dsp'}),{})+
+    GR(R(40,80,470,525,{k:'n',r:26})+P(275,80,'THE SYSTEM',{k:'n',sz:20})+
+      `<ellipse cx="190" cy="265" rx="120" ry="110" class="bx b-dom"/>`+T(190,258,'Lending',{sz:26,w:800,cls:'dsp'})+T(190,288,'this session',{sz:16,w:700,k:'dom'})+
+      C(410,180,'Catalogue',{k:'n',sz:16})+C(410,265,'Accounts',{k:'n',sz:16})+C(410,350,'Events',{k:'n',sz:16})+
+      T(60,420,'IS',{a:'start',sz:14,w:800,cls:'caps'})+TL(100,420,['the software: the programs, screens','and data stores the library runs.'],{a:'start',sz:17,w:600,lh:23})+
+      T(60,500,'IS NOT',{a:'start',sz:14,w:800,cls:'caps',k:'rule'})+TL(130,500,['the library itself, or any','one area of its work.'],{a:'start',sz:17,lh:23}),{})+
+    GR(I('lens',555,250,1,'n')+AR(512,300,596,300,{flow:1,k:'dom'})+
+      R(600,80,400,525,{k:'dom',r:26})+P(800,80,'2 · DOMAIN',{k:'dom',go:2,sz:20})+T(800,128,'What world do we serve?',{sz:18,w:600})+
+      I('person',690,205,.9,'dom')+I('person',750,205,.9,'dom')+T(720,258,'people',{sz:16,k:'2'})+I('book',900,205,.9,'dom')+T(900,258,'things',{sz:16,k:'2'})+
+      I('shield',720,330,.85,'dom')+T(720,385,'rules',{sz:16,k:'2'})+`<circle cx="900" cy="328" r="26" class="st s-dom" style="stroke-width:5"/><path d="M900 310v20l12 9" class="st s-dom"/>`+T(900,385,'events',{sz:16,k:'2'})+
+      T(620,420,'IS',{a:'start',sz:14,w:800,cls:'caps',k:'dom'})+TL(660,420,['one area of the library’s work, as it','happens with or without software.'],{a:'start',sz:17,w:600,lh:23})+
+      T(620,500,'IS NOT',{a:'start',sz:14,w:800,cls:'caps',k:'rule'})+TL(690,500,['a class, a module, a database','or an SAP thing. It is the activity.'],{a:'start',sz:17,lh:23}),{s:1})+
+    GR(I('lens',1020,250,1,'n')+AR(1002,300,1036,300,{flow:1,k:'mod'})+
+      R(1040,80,520,525,{k:'mod',r:26})+P(1300,80,'3 · MODEL',{k:'mod',go:3,sz:20})+T(1300,128,'What do we choose to draw?',{sz:18,w:600})+
+      T(1060,420,'IS',{a:'start',sz:14,w:800,cls:'caps',k:'mod'})+TL(1100,420,['the small drawing we keep of that work: the','few concepts, rules and words for one question.'],{a:'start',sz:17,w:600,lh:23})+
+      T(1060,500,'IS NOT',{a:'start',sz:14,w:800,cls:'caps',k:'rule'})+TL(1130,500,['the database schema, a class diagram,','or a full copy of the business.'],{a:'start',sz:17,lh:23}),{s:2})+
+    GR(B(1065,150,340,250)+P(1235,150,'7 · AGGREGATE',{k:'agg',go:7,sz:16})+
+      N(1085,190,180,80,'Member','entity, the root',{k:'ent',crown:1,sz:21})+P(1175,180,'8 · ROOT',{k:'root',go:8,sz:14})+
+      AR(1265,230,1288,230)+N(1290,190,100,80,'Loan','entity',{k:'ent',sz:19})+P(1340,180,'4 · ENTITY',{k:'ent',go:4,sz:14})+
+      C(1170,320,'27 Oct · value',{sz:15})+C(1310,320,'14 days · value',{sz:15})+P(1235,372,'5 · VALUE OBJECT',{k:'val',go:5,sz:15})+
+      B(1420,190,125,110)+N(1432,215,100,60,'Copy','another root',{k:'ent',crown:1,sz:16})+AR(1392,230,1418,230,{dash:1,k:'agg'}),{s:3})+
+    GR(R(40,622,1520,52,{k:'n',r:14})+T(80,654,'ELEMENT KINDS',{a:'start',sz:14,w:800,cls:'caps',k:'2'})+
+      P(300,648,'ENTITY',{k:'ent',sz:14})+T(360,654,'a thing we tell apart: which one?',{a:'start',sz:17,w:600})+
+      P(690,648,'VALUE OBJECT',{k:'val',sz:14})+T(770,654,'a description: what, how much, when?',{a:'start',sz:17,w:600})+
+      P(1120,648,'AGGREGATE',{k:'agg',sz:14})+T(1190,654,'a group saved as one',{a:'start',sz:17,w:600})+
+      P(1420,648,'ROOT',{k:'root',sz:14})+T(1462,654,'the one door in',{a:'start',sz:17,w:600}),{s:3})+
+    GR(ST(40,1,'THE WORLD','The records we use all day')+ST(420,6,'ENTITY OR VALUE?','The 3T check, applied by you')+ST(800,9,'SCENE TO MODEL','The whole case, exploded')+ST(1180,10,'KIT AND CHECK','Every test on one page, then a check'),{s:4})
+  ,'Map: system and domains, one domain, the model and its blocks, with each term defined')});
+
+/* ================= 1 THE WORLD ================= */
+fr({ch:1,title:'Bright Street Public Library, where everything in this session happens.',
+  caps:['One library. Every screen that follows uses this place, these people and these records, so you never have to learn a new example.','Three members. Two of them share a name on purpose. M-4412 holds 4 books, M-7306 holds none, M-2090 holds 1.','The shelves: six copies of Dune, each with its own barcode, and two of Foundation. One Dune is out with M-4412, one is at repair.','The lending desk, the librarian, and the rule on the wall above her: at most 5 books per member.','The desk keeps four small tables of all this. Press W at any moment to see them, and G to see every term defined.'],
+  html:()=>{const mem=(x,name,id,holds,s)=>GR(I('person',x,250,1.3,'ent')+T(x,330,name,{sz:21,w:700,cls:'dsp'})+T(x,358,id,{sz:18,cls:'mono',k:'ent'})+C(x,398,'holds '+holds,{sz:16}),{s});
+    const bk=(x,y,id,k,where)=>I('book',x,y,.85,k)+T(x,y+58,id,{sz:14,cls:'mono'})+(where?T(x,y+78,where,{sz:13,k:'2'}):'');
+    return svg(R(60,80,1480,660,{k:'n',r:30})+P(800,80,'BRIGHT STREET PUBLIC LIBRARY',{k:'fg',sz:20})+
+      GR(T(300,160,'MEMBERS',{sz:16,w:800,cls:'caps',k:'ent'})+mem(160,'R. Sharma','M-4412','4')+mem(300,'R. Sharma','M-7306','0')+mem(440,'A. Iyer','M-2090','1'),{s:1})+
+      GR(T(1240,160,'SHELVES',{sz:16,w:800,cls:'caps',k:'ent'})+R(1000,180,480,330,{k:'n',r:14})+
+        [['C-44219','ent','with M-4412'],['C-44220','n',''],['C-44221','n',''],['C-44222','root','at repair'],['C-44223','n',''],['C-44224','n','']].map((c,i)=>bk(1060+i*72,235,c[0],c[1],c[2])).join('')+T(1240,340,'six copies of Dune',{sz:16,w:600})+
+        bk(1130,400,'C-51001','ent','with M-2090')+bk(1300,400,'C-51002','n','')+T(1240,500,'two copies of Foundation',{sz:16,w:600}),{s:2})+
+      GR(R(640,200,340,66,{k:'rule'})+I('shield',676,233,.7,'rule')+T(830,241,'At most 5 books per member',{sz:19,w:700,cls:'dsp'})+
+        I('person',810,400,1.5,'n')+T(810,470,'the librarian',{sz:17,k:'2'})+R(690,500,240,80,{k:'n'})+T(810,548,'Lending desk',{sz:20,w:600}),{s:3})+
+      GR(R(100,540,480,170,{k:'fg',r:20})+T(130,580,'THE DESK’S RECORDS',{a:'start',sz:16,w:800,cls:'caps',k:'fg'})+['MEMBERS  3 rows','TITLES  5 rows','COPIES  11 rows','LOANS  5 open'].map((t,i)=>C(215+(i%2)*225,620+Math.floor(i/2)*52,t,{k:'n',sz:16,mono:1})).join('')+T(1100,650,'press W for the records, G for the terms',{sz:18,w:700,k:'root'}),{s:4})
+    ,'The library: members, shelves, desk, rule and records, built up in steps')}});
+
+fr({ch:1,title:'The people and the books: three tables the desk keeps.',
+  caps:['Three members. Two of them share a name on purpose; keep that in mind.','Five titles. A title is the catalogue entry, written once.','Copies are the physical books. Dune has six, each with its own barcode and its own whereabouts.'],
+  html:()=>svg(
+    T(60,70,'MEMBERS',{a:'start',sz:20,w:800,cls:'caps',k:'ent'})+TBL(60,84,MCOLS,WORLD.members,{hl:[0,1],sz:21})+
+    T(60,332,'two members, one name',{a:'start',sz:18,w:700,k:'root'})+
+    GR(T(60,410,'TITLES',{a:'start',sz:20,w:800,cls:'caps',k:'mod'})+TBL(60,424,TCOLS,WORLD.titles,{sz:21}),{s:1})+
+    GR(T(640,70,'COPIES',{a:'start',sz:20,w:800,cls:'caps',k:'ent'})+TBL(640,84,CCOLS,WORLD.copies,{hl:[0],sz:21})+T(640,470,'eight of the eleven copies; the other three titles have one copy each',{a:'start',sz:18,k:'2'})+
+       I('book',1300,200,2,'ent')+T(1300,300,'C-44219',{sz:20,cls:'mono',w:700})+T(1300,330,'this one is with M-4412',{sz:18,k:'2'}),{s:2})
+  ,'Members, titles and copies tables')});
+
+fr({ch:1,title:'The loans and the rules: what is open right now.',
+  caps:['Five loans are open. M-4412 holds four of them, so she is one book below the limit.','Three rules. Every one of them was true when the library ran on paper cards.','One loan is late by three days. Nobody has raised the fine yet, and that will matter at station 7.'],
+  html:()=>svg(
+    T(60,70,'OPEN LOANS',{a:'start',sz:20,w:800,cls:'caps',k:'ent'})+TBL(60,84,LCOLS,WORLD.loans,{hl:[0,1,2,3],sz:21})+
+    T(60,380,'M-4412 holds 4 of the 5 allowed',{a:'start',sz:18,w:700,k:'root'})+
+    GR(T(900,70,'RULES ON THE WALL',{a:'start',sz:20,w:800,cls:'caps',k:'rule'})+WORLD.rules.map((r,i)=>R(900,84+i*86,620,70,{k:'rule',r:14})+I('shield',940,119+i*86,.7,'rule')+T(975,127+i*86,r,{a:'start',sz:22,w:600})).join(''),{s:1})+
+    GR(R(60,440,770,110,{k:'rule',r:16})+T(90,485,'L-5 · M-2090 · Foundation · due 11 Oct',{a:'start',sz:22,w:700,cls:'mono'})+T(90,522,'3 days late at ₹10 a day: a ₹30 fine is owed, and nobody has raised it yet.',{a:'start',sz:19}),{s:2})
+  ,'Loans table and the three rules')});
+
+fr({ch:1,title:'Four things were planted in these tables, and each one returns later.',
+  caps:['Each fact answers a question that a station will ask. When the station arrives, remember where you saw the fact.'],
+  html:()=>{const card=(x,t1,t2,st,name,k)=>R(x,120,350,420,{k:'n',r:20})+TL(x+175,190,t1,{sz:22,w:700,lh:30})+TL(x+175,300,t2,{sz:19,k:'2',lh:27})+AR(x+175,370,x+175,430,{k})+P(x+175,470,st+' · '+name,{k,sz:18,go:st});
+    return svg(card(40,['Two members are','both called R. Sharma.'],['Which of them','has Dune?'],4,'ENTITY','ent')+card(420,['Six copies of Dune','look identical.'],['Does the library','care which one?'],4,'ENTITY','ent')+card(800,['M-4412 holds 4','of the 5 allowed.'],['One more is allowed.','Two more is not.'],7,'AGGREGATE','agg')+card(1180,['M-2090 is 3 days late','with Foundation.'],['Is the fine raised at','the same instant?'],7,'AGGREGATE','agg')
+    ,'Four planted facts and the stations that use them')}});
+
+/* ================= 2 DOMAIN ================= */
+fr({ch:2,title:'One piece of software, several areas of work.',
+  caps:['The library’s software does many things. Here are twelve of them.','They cluster. Each cluster is one area of the library’s work.','Each area is a domain: a sphere of activity the software serves. Evans calls the parts of a large domain its subdomains.','This whole session lives in one of them: lending.'],
+  html:()=>{const grp=[{n:'Lending',k:'dom',cx:330,acts:['Borrow a copy','Return a copy','Reserve a title','Renew a loan']},{n:'Catalogue',k:'n',cx:710,acts:['Add a title','Label a copy','Classify by subject']},{n:'Accounts',k:'n',cx:1070,acts:['Raise a fine','Take a payment','Send a reminder']},{n:'Events',k:'n',cx:1400,acts:['Run a reading circle','Book the hall']}];
+    return svg(R(60,70,1480,580,{k:'n',r:26})+P(800,70,'THE SYSTEM · the library’s software',{k:'n',sz:20})+T(800,112,'the software: programs, screens and data stores',{sz:17,k:'2'})+
+      grp.map((g,i)=>GR(`<ellipse cx="${g.cx}" cy="360" rx="${g.acts.length>3?170:150}" ry="185" class="bnd s-${g.k} f-${g.k}"/>`,{s:1,dim:i?3:0})+
+        GR(P(g.cx,170,(i?'':'')+'DOMAIN: '+g.n,{k:g.k,sz:19}),{s:2,dim:i?3:0})+
+        GR(g.acts.map((a,j)=>C(g.cx,250+j*72,a,{k:g.k==='n'?'n':'dom',sz:19})).join(''),{dim:i?3:0})).join('')+
+      GR(T(330,590,'this session lives here',{sz:21,w:700,k:'dom'}),{s:3})+
+      GR(DEF(60,668,1480,'dom','DOMAIN','one area of the library’s work, as it happens with or without software.','a class, a module, a database table or an SAP thing. It is the activity itself.',{h:96,cw:200,sz:20}),{s:2})
+    ,'Twelve activities clustering into four domains')}});
+
+fr({ch:2,title:'What a domain is made of: people, things, rules and events.',
+  caps:['People: the members who borrow and the librarians who lend.','Things: titles in the catalogue and the physical copies on the shelves.','Rules: what must always hold, written on the wall long before any software.','Events: the things that happen, each one dated. Borrowed, returned, became late.','None of this needs software. The domain existed when the library ran on paper cards.'],
+  html:()=>{const q=(x,y,k,ic,head,chips,s)=>GR(LP(x,y,720,280,210,'dom',head,{body:I(ic,x+105,y+70,1.1,'dom')})+chips.map((c,i)=>C(x+330+(i%2)*190,y+70+Math.floor(i/2)*70,c,{k:'dom',sz:19})).join(''),{s});
+    return svg(q(60,70,'dom','person',['PEOPLE'],['R. Sharma, M-4412','R. Sharma, M-7306','A. Iyer, M-2090','the librarians'],0)+
+      q(820,70,'dom','book',['THINGS'],['Dune, a title','C-44219, a copy','Foundation, a title','C-51001, a copy'],1)+
+      q(60,400,'dom','shield',['RULES'],['at most 5 open loans','a loan lasts 14 days','₹10 per late day'],2)+
+      q(820,400,'dom','wifi',['EVENTS'],['copy borrowed, 13 Oct','copy returned','loan became late, 12 Oct','fine paid'],3)+
+      GR(P(800,765,'all of it existed on paper cards',{k:'dom',sz:20}),{s:4})
+    ,'The lending domain exploded into people, things, rules and events')}});
+
+fr({ch:2,h:1,title:'The Paper Test tells domain from everything else.',
+  caps:['The domain is the activity, the rules, the knowledge and the words.','The domain is not the database, the screens, the framework or the team.','Paper Test: would it still exist if the library ran on paper cards? Then it is domain.'],
+  tag:DEV,src:'The Paper Test is a memory aid for Evans’ definition of a domain.',
+  html:()=>isnot('dom','THE DOMAIN IS',['The activity: lending, returning, reserving','The rules: at most 5 books, 14 days per loan','The knowledge in the librarians’ heads','The words: member, copy, loan, hold'],
+    'THE DOMAIN IS NOT',['The database','The screens','The framework or the cloud','The software team’s org chart'],
+    `<div class="quote" style="--k:var(--dom)" data-s="2">“A sphere of knowledge, influence, or activity.”<small>Eric Evans, Domain-Driven Design (2003), glossary</small></div>`)});
+
+const PT=[['A member may hold at most 5 books',1,'The rule lived on paper cards long before software.'],['The loans table',0,'A storage choice. The paper library had a drawer.'],['A loan lasts 14 days',1,'Lending policy, written by the library.'],['The login screen',0,'It exists only because there is software.'],
+  ['Reserving a copy that is out',1,'Librarians kept waiting lists by hand.'],['The message queue',0,'Plumbing of one possible solution.'],['A fine of ₹10 for each late day',1,'A business rule with money in it.'],['Answers within 2 seconds',0,'A quality goal for the system, set once software exists.']];
+fr({ch:2,h:1,title:'Your turn: eight things from the project room. Which belong to the domain?',
+  caps:['Decide each card with the Paper Test, then press your answer. A wrong press tells you what it missed.'],
+  html:()=>`<div class="hf"><div class="cards">${PT.map((p,i)=>`<div class="card" data-i="${i}"><span>${p[0]}</span><span class="bt" style="display:flex;gap:8px"><button class="ch" data-a="1">Domain</button><button class="ch" data-a="0">Not domain</button></span><span class="p" style="visibility:hidden">${p[2]}</span></div>`).join('')}</div></div>`,
+  init:r=>r.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{const c=b.closest('.card'),p=PT[+c.dataset.i],fb=c.querySelector('.p');
+    if(+b.dataset.a===p[1]){c.querySelectorAll('.ch').forEach(x=>x.classList.remove('wrong'));b.classList.add('right');c.classList.add('open',p[1]?'yes':'no');fb.style.visibility='visible';fb.textContent=p[2]}
+    else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('wrong','shake');fb.style.visibility='visible';fb.textContent=p[1]?'Would it exist with paper cards and a telephone? It would.':'A paper library has no such thing. It came with the software.'}})});
+
+/* ================= 3 MODEL ================= */
+fr({ch:3,title:'Three maps of the same city disagree, and each one is right.',
+  caps:['The metro map keeps station order and drops distance, because its question is which train.','The road map keeps streets and distance, because its question is which road.','The land registry keeps plot borders and owners, and nothing else. A model is a simplification made on purpose, to answer one question.'],
+  tag:EST,src:'Harry Beck’s 1933 London Tube diagram gave up true distances and kept station order.',
+  html:()=>{const pn=(x,name,q,keep,drop,inner,s)=>GR(R(x,30,480,400,{k:'mod',r:22})+inner+T(x+240,476,name,{sz:20,w:800,cls:'caps',k:'mod'})+T(x+240,528,q,{sz:29,w:700,cls:'dsp'})+T(x+240,584,'Keeps: '+keep,{sz:22,w:600})+T(x+240,620,'Drops: '+drop,{sz:22,k:'2'}),{s});
+    const st=(x,y,r=9)=>`<circle cx="${x}" cy="${y}" r="${r}" class="f-fg" style="stroke:var(--surface);stroke-width:3"/>`;
+    const metro=`<path d="M80 130H260L340 210H480" class="st s-root" style="stroke-width:9"/><path d="M120 390V310L220 210H340L420 290V390" class="st s-dom" style="stroke-width:9"/>`+[[80,130],[170,130],[260,130],[410,210],[480,210],[120,390],[120,310],[220,210],[420,290],[420,390]].map(p=>st(p[0],p[1])).join('')+st(340,210,14);
+    const road=`<path d="M580 410L800 245L1020 70" class="st s-n" style="stroke-width:15;opacity:.45"/><path d="M580 170L1020 130M580 320L1020 290M700 50L722 410M880 50L902 410" class="st s-n" style="stroke-width:7"/>`;
+    const plots=`<polygon points="1255,230 1395,235 1395,390 1255,390" class="f-mod" opacity=".4"/><g class="st s-n" style="stroke-width:4"><rect x="1115" y="70" width="410" height="320"/><path d="M1255 70V390M1395 70V390M1115 225L1525 240"/></g>`+[['101',1185,160],['102',1325,160],['103',1460,160],['104',1185,322],['105',1325,315],['106',1460,322]].map(p=>T(p[1],p[2],p[0],{sz:24,w:600,cls:'mono'})).join('')+T(1325,348,'owner: Rao',{sz:17});
+    return svg(pn(40,'METRO MAP','Which train gets me there?','station order, interchanges','distance, streets',metro,0)+pn(560,'ROAD MAP','Which road do I take?','streets, turns, distance','owners, train lines',road,1)+pn(1080,'LAND REGISTRY','Who owns this plot?','plot borders, owners','trains, traffic',plots,2)+
+      GR(DEF(60,668,1480,'mod','MODEL','a simplified picture of something real, made on purpose to answer one question.','the real thing, and not the only picture of it that could be drawn.',{h:96,cw:200,sz:20}),{s:2})
+    ,'Three maps of one city: metro, road and land registry')}});
+
+fr({ch:3,title:'A model is built in three moves, and then you run it.',
+  caps:['Move 1: ask one question. A model exists to answer it.','Move 2: keep only the facts the question needs. Everything else stays in the domain.','Move 3: draw what you kept. This drawing is the model.','Now run it. Give the model an input and read its output, the way you would run a query.'],
+  tag:DEV,src:'The three moves restate Evans: a model describes selected aspects of a domain, for a purpose.',
+  html:()=>{const keep=[['M-4412, R. Sharma',150],['open loans: 4',210],['the limit: 5',270]],drop=[['cover is orange',330],['desk is 90 cm high',390],['her umbrella',450],['rain outside',510],['librarian’s lunch',570]];
+    return svg(P(300,80,'May this member borrow one more?',{k:'mod',sz:21})+
+      GR(T(60,120,'FACTS IN THE DOMAIN',{a:'start',sz:17,w:800,cls:'caps',k:'dom'})+keep.map(c=>C(200,c[1],c[0],{k:'dom',sz:19})).join('')+drop.map(c=>C(200,c[1],c[0],{k:'dom',sz:19,dim:1})).join(''),{s:1})+
+      GR(AR(380,350,478,350,{flow:1,k:'mod'})+R(480,120,520,500,{k:'mod',r:24})+T(740,160,'THE MODEL',{sz:18,w:800,cls:'caps',k:'mod'})+
+         N(560,200,360,100,'Member','M-4412 · open loans: 4',{k:'mod',sz:26})+[0,1,2,3].map(i=>N(520+i*118,340,100,70,'Loan',null,{k:'mod',sz:19})).join('')+
+         AR(740,302,740,336,{k:'mod',w:2.5})+R(540,470,400,66,{k:'rule'})+T(740,511,'at most 5 open loans',{sz:22,w:700,cls:'dsp'}),{s:2})+
+      GR(AR(1002,350,1058,350,{flow:1,k:'mod'})+T(1060,140,'INPUT',{a:'start',sz:17,w:800,cls:'caps',k:'2'})+C(1200,180,'M-4412 asks for one more',{sz:19})+
+         OUT(1060,230,480,['open loans:   4','limit:        5','4 + 1 = 5, and 5 is within 5',{t:'YES, one more is allowed',w:700,k:'ok'}],{k:'ok',sz:20}),{s:3})
+    ,'Question, kept facts, the drawn model and a run with its output')}});
+
+fr({ch:3,title:'Run the same model on three inputs.',
+  caps:['Input 1: M-4412 after that fifth loan. The model counts 5 and refuses a sixth.','Input 2: M-7306, the other R. Sharma. She holds nothing, so the answer is yes.','Input 3: a name instead of a member number. Two rows match, and the model cannot answer. An input the model cannot answer shows what is missing from it. Hold that thought for station 4.'],
+  html:()=>{const col=(x,inp,lines,k,s)=>GR(T(x,110,'INPUT',{a:'start',sz:17,w:800,cls:'caps',k:'2'})+C(x+230,150,inp,{sz:19})+AR(x+230,180,x+230,220,{k})+OUT(x,230,470,lines,{k,sz:20}),{s});
+    return svg(N(600,20,400,70,'May this member borrow one more?',null,{k:'mod',sz:21})+
+      col(40,'M-4412, now holding 5',['open loans:   5','limit:        5','5 + 1 = 6, and 6 exceeds 5',{t:'NO, the limit is reached',w:700,k:'bad'}],'bad',0)+
+      col(565,'M-7306, R. Sharma',['open loans:   0','limit:        5','0 + 1 = 1, and 1 is within 5',{t:'YES, one more is allowed',w:700,k:'ok'}],'ok',1)+
+      col(1090,'“R. Sharma”, by name',['members called R. Sharma:','  M-4412  open loans 4','  M-7306  open loans 0',{t:'CANNOT ANSWER: which one?',w:700,k:'root'}],'root',2)+
+      GR(R(300,620,1000,100,{k:'root',r:18})+T(800,662,'The model needs a way to tell two look-alikes apart.',{sz:26,w:700,cls:'dsp'})+T(800,698,'That need has a name, and station 4 gives it.',{sz:20,k:'2'}),{s:2})
+    ,'Three runs of the same model with their outputs')}});
+
+fr({ch:3,title:'Change the question, and the same library gives a different model.',
+  caps:['The lending desk’s question keeps members, loans and the limit.','The accounts desk asks what a member owes. It keeps a payer, fines, payments and the fine rate, and never looks at the limit.','Same building, same people, two models. Neither one is the whole library, and neither one is wrong.'],
+  html:()=>{const side=(x,q,k,boxes,chip,lines,s)=>GR(P(x+360,70,q,{k,sz:20})+R(x,110,720,300,{k,r:22})+boxes.map((b,i)=>N(x+40+(i%2)*340,150+Math.floor(i/2)*110,300,80,b,null,{k,sz:22})).join('')+chip+AR(x+360,420,x+360,460,{k})+OUT(x+120,470,480,lines,{k,sz:19}),{s});
+    return svg(side(40,'May this member borrow one more?','mod',['Member','Loan','Limit of 5'],C(400,375,'open loans · due date',{k:'mod',sz:17}),['input: M-4412','open loans 4, limit 5',{t:'YES',w:700}],0)+
+      side(840,'What does this member owe?','val',['Payer','Fine','Payment'],C(1200,375,'₹10 per late day · days late',{k:'val',sz:17}),['input: M-2090','3 days late × ₹10',{t:'₹30 owed',w:700}],1)+
+      GR(T(800,760,'MODEL  =  DOMAIN  −  everything the question does not need',{sz:26,w:800,cls:'dsp'}),{s:2})
+    ,'Two questions, two models of one library')}});
+
+fr({ch:3,title:'R. Sharma is one person and three different things.',
+  caps:['To the lending desk she is a Member with four open loans.','To accounts she is a Payer with ₹30 unpaid.','To the events team she is an Attendee. Each question produces its own model, and none of them is the whole Sharma.'],
+  html:()=>{const rows=[['LENDING DESK','May she borrow another?','MEMBER','M-4412 · 4 open loans · limit 5'],['ACCOUNTS','What does she owe?','PAYER','₹30 in late fines · unpaid'],['EVENTS TEAM','What will she attend?','ATTENDEE','Sci-fi reading circle · Thursdays']];
+    return svg(I('person',200,360,2.4,'n')+T(200,500,'R. Sharma',{sz:30,w:700,cls:'dsp'})+T(200,536,'one real person',{sz:21,k:'2'})+
+    rows.map((r,i)=>{const y=30+i*245;return AR(300,370,553,y+100,{flow:1,k:'mod',s:i,curve:(1-i)*.08})+LP(560,y,980,200,290,'mod',[r[0],r[1]],{s:i,body:T(890,y+92,r[2],{a:'start',sz:42,w:800,cls:'dsp'})+T(890,y+142,r[3],{a:'start',sz:24})})}).join('')
+    ,'One person modelled three ways by three teams')}});
+
+fr({ch:3,title:'Domain, model, element: where each word points.',
+  caps:['The domain is the territory: the real lending activity, with real people and a rule on a real wall.','The model is the map we drew of it: a chosen set of concepts, rules and words.','An element is one symbol on the map. Member is an element. Loan is an element. A model is made of elements.','The rest of today sorts the symbols. Two kinds of symbol: entity and value object. One grouping: aggregate. One leader per group: the root.'],
+  tag:EST,src:'Evans (2003), ch. 1 to 3 and 5 to 6, with the map analogy as the course’s carrier.',
+  html:()=>svg(
+    R(60,70,1480,620,{k:'dom',r:28})+P(800,70,'THE DOMAIN · the territory',{k:'dom',sz:21})+T(800,103,'the real activity, with or without software',{sz:16,k:'2'})+
+    I('person',130,200,1.05,'dom')+I('person',200,200,1.05,'dom')+I('book',165,300,1,'dom')+I('shield',165,400,.95,'dom')+TL(165,480,['real people,','real books,','a rule on','a real wall'],{sz:19,k:'2',lh:26})+
+    GR(R(300,150,1000,480,{k:'mod',r:24})+P(800,150,'THE MODEL · the map we drew',{k:'mod',sz:21})+
+       N(360,210,220,90,'Member',null,{k:'mod',sz:26})+AR(580,255,678,255,{k:'mod'})+N(680,210,220,90,'Loan',null,{k:'mod',sz:26})+N(1000,210,220,90,'Copy',null,{k:'mod',sz:26})+
+       C(470,350,'open loans: 4',{k:'mod',sz:18})+C(790,350,'due 27 Oct',{k:'mod',sz:18})+C(1110,350,'C-44219',{k:'mod',sz:18,mono:1})+R(560,400,480,56,{k:'rule'})+T(800,436,'at most 5 open loans',{sz:21,w:700,cls:'dsp'}),{s:1})+
+    GR(`<rect x="350" y="200" width="240" height="110" rx="20" class="bnd s-root f-root" style="stroke-dasharray:8 6"/>`+T(470,195,'AN ELEMENT: one symbol on the map',{sz:17,w:800,k:'root'}),{s:2})+
+    GR(R(320,472,960,148,{k:'n',r:18})+T(340,500,'KINDS OF SYMBOL, STATIONS 4 TO 8',{a:'start',sz:15,w:800,cls:'caps',k:'2'})+
+       [['ENTITY','ent',['a thing we tell apart','and follow: which one?']],['VALUE OBJECT','val',['a description or amount:','what, how much, when?']],['AGGREGATE','agg',['a group of symbols','saved together as one']],['ROOT','root',['the one entity in a','group that outsiders use']]].map((d,i)=>{const x=440+i*235;return P(x,532,d[0],{k:d[1],sz:15})+TL(x,572,d[2],{sz:16,w:600,lh:21})}).join(''),{s:3})
+  ,'Domain contains model contains elements; the elements have kinds')});
+
+fr({ch:3,title:'The member says “the book”. The model needs two words.',
+  caps:['A member asks for the book. The model has to decide what the word points at.','It points at two different things: a Title, which is one catalogue entry, and a Copy, which is one of six physical books.','Read the model aloud to the librarian in her words. A nod means the sentence is right; a frown marks a place where the model is still wrong.','One vocabulary in talk, in diagrams and in code: Evans calls it the ubiquitous language.'],
+  tag:EST,src:'Ubiquitous Language is Evans’ term. The Read-Aloud Test is a course device for it.',
+  html:()=>svg(
+    I('person',130,330,1.7,'n')+R(215,250,450,92,{k:'n',r:24})+T(440,306,'“I want to borrow the book.”',{sz:27,w:600})+
+    AR(668,270,895,185,{curve:-.12,s:1,k:'mod'})+AR(668,320,895,415,{curve:.12,s:1,k:'mod'})+
+    GR(R(900,100,620,140,{k:'mod'})+T(935,150,'TITLE',{a:'start',sz:28,w:800,cls:'dsp'})+T(1490,150,'one catalogue entry',{a:'end',sz:20,k:'2'})+T(935,205,'Dune, by Frank Herbert',{a:'start',sz:25}),{s:1})+
+    GR(R(900,330,620,180,{k:'mod'})+T(935,380,'COPY',{a:'start',sz:28,w:800,cls:'dsp'})+T(1490,380,'six physical copies, each with a barcode',{a:'end',sz:20,k:'2'})+[0,1,2,3,4,5].map(i=>I('book',960+i*95,452,.8,i?'n':'mod')).join(''),{s:1})+
+    T(60,572,'READ-ALOUD TEST: SAY IT TO THE LIBRARIAN',{a:'start',sz:19,w:800,cls:'caps',k:'mod',s:2})+
+    ['A Member borrows a Copy of a Title.','A Loan is due after 14 days.','A Member holds at most 5 open Loans.'].map((t,i)=>GR(R(60+i*510,592,460,86,{k:'mod'})+T(290+i*510,645,t,{sz:22,w:600})+I('tick',500+i*510,596,.8,'ok'),{s:2})).join('')+
+    GR(DEF(60,700,1480,'mod','UBIQUITOUS LANGUAGE','the domain’s own words, used the same way in talk, in diagrams and in code.','a glossary document kept by analysts, or the developers’ private names.',{h:84,cw:290,sz:19}),{s:3})
+  ,'The word book splits into Title and Copy')});
+
+fr({ch:3,h:1,title:'The model is the idea, and a diagram is only one way to carry it.',
+  caps:['A model is a set of concepts, rules and words chosen to answer one question, shared by experts and builders.','A model is not the diagram, not the schema, not a full copy of reality, and not the only possible view.'],
+  tag:EST,src:'After Evans (2003), ch. 1 and 2.',
+  html:()=>isnot('mod','A MODEL IS',['A set of concepts, rules and words','Chosen to answer one question','Shared by the experts and the builders','The same in speech, diagrams and code'],
+    'A MODEL IS NOT',['The diagram on the wall','The database schema','A full copy of reality','The only possible view of the domain'])});
+
+const MBQ=[{q:'May this member borrow one more?',need:[0,1,2],ans:'M-4412: 4 open loans, limit 5, so YES, one more is allowed.'},{q:'What does this member owe today?',need:[0,4,5],ans:'M-2090: due 11 Oct, today 14 Oct, 3 days × ₹10, so ₹30 is owed.'},{q:'Where does this returned copy go?',need:[3,10],ans:'C-44219 belongs on shelf 12-B, with the other copies of Dune.'}];
+const MBF=['member number (M-4412)','member’s open loans (4)','the limit of 5','copy barcode (C-44219)','loan due date (11 Oct)','fine rate (₹10 per day)','title and author','colour of the cover','height of the desk','the member’s umbrella','which shelf the copy lives on (12-B)','the librarian’s lunch hour'];
+fr({ch:3,h:1,title:'Your turn: build the model for a question, then run it.',
+  caps:['Pick a question, tick the facts the model should keep, and run it. The output tells you what is missing and what you carried for nothing.'],
+  html:()=>`<div class="wz"><div class="ask"><span class="q">Question:</span>${MBQ.map((m,i)=>`<button class="lb qb" data-i="${i}">${m.q}</button>`).join('')}</div><div class="grid3"><div class="facts">${MBF.map((f,i)=>`<button class="fc" data-i="${i}"><i></i><span>${f}</span></button>`).join('')}</div><div style="display:grid;grid-template-rows:auto 1fr;gap:10px;min-height:0"><div class="pbar"><button class="lb pri" id="run">Run the question</button><button class="lb" id="clr">Clear</button></div><div class="outp" id="out">Tick facts, then run.</div></div></div></div>`,
+  init:r=>{let qi=0;const fcs=[...r.querySelectorAll('.fc')],out=r.querySelector('#out');const setq=i=>{qi=i;r.querySelectorAll('.qb').forEach((b,j)=>b.classList.toggle('sel',j===i));fcs.forEach(f=>f.classList.remove('need','miss','extra'));out.textContent='Tick the facts this question needs, then run.'};
+    r.querySelectorAll('.qb').forEach(b=>b.onclick=()=>setq(+b.dataset.i));fcs.forEach(f=>f.onclick=()=>{f.classList.toggle('on');f.querySelector('i').textContent=f.classList.contains('on')?'✓':''});
+    r.querySelector('#clr').onclick=()=>{fcs.forEach(f=>{f.classList.remove('on','need','miss','extra');f.querySelector('i').textContent=''});out.textContent='Tick facts, then run.'};
+    r.querySelector('#run').onclick=()=>{const q=MBQ[qi],kept=fcs.map((f,i)=>f.classList.contains('on')?i:-1).filter(i=>i>=0);const miss=q.need.filter(i=>!kept.includes(i)),extra=kept.filter(i=>!q.need.includes(i));
+      fcs.forEach((f,i)=>{f.classList.toggle('miss',miss.includes(i));f.classList.toggle('extra',extra.includes(i));f.classList.toggle('need',q.need.includes(i)&&kept.includes(i))});
+      let h=`<b>question:</b> ${q.q}\n<b>model size:</b> ${kept.length} fact${kept.length===1?'':'s'}\n`;
+      if(miss.length)h+=`<span class="bad">CANNOT ANSWER. missing: ${miss.map(i=>MBF[i]).join('; ')}</span>\n`;else h+=`<span class="ok">ANSWER: ${q.ans}</span>\n`;
+      if(extra.length)h+=`<span class="warn">carried for nothing: ${extra.length} fact${extra.length===1?'':'s'} this question never touched (${extra.map(i=>MBF[i]).join('; ')})</span>\n`;
+      if(!miss.length&&!extra.length)h+=`<span class="ok">a model with exactly what the question needs, and nothing else</span>`;
+      out.innerHTML=h};setq(0)}});
+/* ================= 4 ENTITY ================= */
+fr({ch:4,title:'Two members share every detail, and the library still has two members.',
+  caps:['Input from the world: a return slip that says R. Sharma. Two member rows match, and the details on them are identical.','The library does not treat them as one person. Each carries her own member number, and that number is what tells them apart.','Only one of them holds Dune. The desk must know which Sharma, so the model must be able to say which. That ability is identity.','An entity is whatever the business asks “which one?” about. Member is an entity.'],
+  tag:EST,src:'Evans (2003), ch. 5. Two-people-one-name analogy also in A. Badhai, Medium (2025).',
+  html:()=>{const card=(x,id)=>R(x,170,480,300,{k:'n',r:24})+I('person',x+100,290,1.5,'n')+T(x+190,270,'R. Sharma',{a:'start',sz:34,w:700,cls:'dsp'})+T(x+190,317,'12 MG Road, Bengaluru',{a:'start',sz:21})+T(x+190,351,'Joined 2021',{a:'start',sz:21})+P(x+240,430,id,{k:'ent',mono:1,sz:28,s:1});
+    return svg(T(60,70,'INPUT',{a:'start',sz:17,w:800,cls:'caps',k:'2'})+C(300,110,'return slip: “R. Sharma, Dune”',{sz:20})+T(800,120,'two rows match',{sz:21,k:'2'})+
+      card(200,'M-4412')+card(920,'M-7306')+
+      T(800,345,'=',{sz:110,w:700,x:1,cls:'dsp'})+T(800,345,'≠',{sz:110,w:700,k:'ent',s:1,cls:'dsp'})+
+      GR(R(250,540,380,96,{k:'n'})+I('book',302,588,.9,'n')+T(350,582,'Dune',{a:'start',sz:26,w:700})+T(350,612,'copy C-44219',{a:'start',sz:19,cls:'mono',k:'2'})+AR(440,538,440,476,{k:'ent'})+T(1160,505,'holds nothing today',{sz:22,k:'2'}),{s:2})+
+      GR(OUT(700,540,560,['which one?  M-4412',{t:'the model can answer: identity',w:700,k:'ok'}],{k:'ok',sz:20}),{s:2})+
+      GR(DEF(60,668,1480,'ent','ENTITY','an element the business tells apart from its look-alikes and follows over time: which one?','any record that happens to have an ID column. Identity is what tells one from another.',{h:96,cw:170,sz:19}),{s:3})
+    ,'Two identical member cards told apart by member number')}});
+
+fr({ch:4,title:'Change every detail and it is still the same member.',
+  caps:['2021: the card as it was written.','2023: a new address and a new phone. The library does not open a new membership.','2026: even the name has changed. Three cards, one member, one number running through them.','Attributes come and go. The identity is the thread they hang on, and the business follows the thread.'],
+  tag:EST,src:'Evans (2003), ch. 5: an entity is defined by continuity and identity, never by attributes.',
+  html:()=>{const tc=(x,yr,rows,s)=>GR(R(x,80,400,300,{k:'n',r:22})+T(x+30,132,yr,{a:'start',sz:23,w:800,cls:'dsp',k:'2'})+rows.map((r,i)=>T(x+30,190+i*54,r[0],{a:'start',sz:27,w:r[1]?700:500})+(r[1]?T(x+374,190+i*54,'changed',{a:'end',sz:16,w:700,k:'root'}):'')).join('')+P(x+200,460,'M-4412',{k:'ent',mono:1,sz:26}),{s});
+    return svg(`<line x1="60" y1="460" x2="1540" y2="460" class="st s-ent" style="stroke-width:7"/>`+
+    tc(70,'2021',[['R. Sharma',0],['12 MG Road',0],['phone ending 4410',0]],0)+tc(600,'2023',[['R. Sharma',0],['8 Lake View',1],['phone ending 9027',1]],1)+tc(1130,'2026',[['R. Sharma-Iyer',1],['8 Lake View',0],['phone ending 9027',0]],2)+
+    T(1540,512,'the thread of identity',{a:'end',sz:22,w:700,k:'ent'})+
+    GR(R(260,590,1080,120,{k:'ent',r:20})+T(800,638,'Ship of Theseus',{sz:27,w:800,cls:'dsp'})+T(800,680,'Replace every plank, and the harbour register still lists one ship.',{sz:23}),{s:3})
+    ,'One member card changing over three years while the member number stays')}});
+
+fr({ch:4,title:'Six identical copies of Dune, and the library follows each one.',
+  caps:['In the lending library every copy has a barcode, and the desk knows where each one is right now.','Run “which one?” on the copies table: C-44219 is with M-4412, C-44222 is at repair. The library cares which. Each copy is an entity.','Next door, the bookshop has the same six books and asks nobody which one. Its model holds a number. The same object is an entity in one model and a plain quantity in another.'],
+  html:()=>{const ids=['C-44219','C-44220','C-44221','C-44222','C-44223','C-44224'],stt=['with M-4412','on shelf','on shelf','at repair','with M-2090','on shelf'];
+    return svg(T(136,48,'THE LENDING LIBRARY: EACH COPY IS FOLLOWED',{a:'start',sz:19,w:800,cls:'caps',k:'ent'})+
+    ids.map((id,i)=>{const x=180+i*248;return I('book',x,150,2,i===0||i===3?'ent':'n')+T(x,255,id,{sz:21,cls:'mono',w:600})+C(x,305,stt[i],{k:i===0||i===3?'ent':'n',sz:18,s:1})}).join('')+
+    LP(180,420,1240,230,300,'n',['THE BOOKSHOP','next door'],{s:2,body:I('book',560,535,1.5,'n')+T(640,553,'Dune × 6',{a:'start',sz:56,w:800,cls:'dsp'})+T(960,520,'Nobody asks which one.',{a:'start',sz:25,w:600})+T(960,558,'The model holds a number.',{a:'start',sz:25})})
+    ,'Six copies with barcodes and statuses, against a bookshop that only counts')}});
+
+fr({ch:4,title:'An entity has an identity, a state that changes, and a life the business follows.',
+  caps:['Identity: M-4412 never changes and is unique among members.','State: name, address and the count of open loans change as life happens, and the member stays the same.','Life: registered, active, suspended, closed. The business follows it from start to end.','Three things an entity is not: not every record with an ID column, not defined by its details, and not always physical. A Loan is an entity too.'],
+  tag:EST,src:'Evans (2003), ch. 5.',
+  html:()=>{const no=(x,l,s)=>GR(R(x,570,440,116,{k:'rule'})+I('cross',x+48,628,.95,'rule')+TL(x+88,618,l,{a:'start',sz:22,w:600,lh:30}),{s});
+    return svg(N(640,30,320,120,'Member','M-4412',{k:'ent',mono:1,sz:32})+
+    AR(700,152,320,238,{k:'ent',curve:.1})+GR(R(60,240,440,260,{k:'ent',r:22})+T(280,292,'IDENTITY',{sz:22,w:800,cls:'caps',k:'ent'})+P(280,362,'M-4412',{k:'ent',mono:1,sz:30})+T(280,436,'Never changes.',{sz:24,w:600})+T(280,470,'Unique among members.',{sz:24}))+
+    GR(AR(800,152,800,238,{k:'ent'})+R(580,240,440,260,{k:'ent',r:22})+T(800,292,'STATE',{sz:22,w:800,cls:'caps',k:'ent'})+C(640,362,'name',{sz:18})+C(742,362,'address',{sz:18})+C(892,362,'open loans: 4',{sz:18})+T(800,436,'Changes as life happens.',{sz:24,w:600})+T(800,470,'The member stays the same.',{sz:24}),{s:1})+
+    GR(AR(900,152,1280,238,{k:'ent',curve:-.1})+R(1100,240,440,260,{k:'ent',r:22})+T(1320,292,'LIFE',{sz:22,w:800,cls:'caps',k:'ent'})+`<line x1="1160" y1="352" x2="1480" y2="352" class="st s-n" style="stroke-width:4"/>`+
+      ['Registered','Active','Suspended','Closed'].map((l,i)=>`<circle cx="${1160+i*107}" cy="352" r="${i===1?13:8}" class="${i===1?'f-ent':'f-n'}"/>`+T(1160+i*107,392,l,{sz:16,w:i===1?700:500})).join('')+T(1320,440,'The business follows it',{sz:24,w:600})+T(1320,474,'from start to end.',{sz:24}),{s:2})+
+    no(60,['Not every record that','happens to have an ID column'],3)+no(580,['Not defined by its details,','which may all change'],3)+no(1100,['Not always physical:','a Loan is an entity too'],3)
+    ,'Anatomy of an entity: identity, state and life cycle')}});
+
+/* ================= 5 VALUE OBJECT ================= */
+const svgH=(inner,h,label)=>`<svg class="pic" viewBox="0 0 1600 ${h}" role="img" aria-label="${esc(label||'diagram')}">${inner}</svg>`;
+fr({ch:5,title:'You lend a friend ₹500 and get back a different note. You are whole.',
+  caps:['Monday: you lend a ₹500 note. It has a serial number, and you do not read it.','Friday: a different note comes back. Different paper, same ₹500, and you are whole. Nobody asked which note.','A value object is defined entirely by its details. It answers what or how much, never which one.','At the note press, the same note is an entity: serial 4CB 739251 is accounted for from printing to shredding. The verdict belongs to the model, never to the thing.'],
+  tag:EST,src:'Banknote analogy: A. Badhai, Medium (2025). Definition: Evans (2003), ch. 5.',
+  html:()=>{const note=(x,y,ser)=>R(x-100,y-46,200,92,{k:'val',r:12})+`<circle cx="${x-60}" cy="${y}" r="20" class="f-val i2"/>`+T(x+22,y+12,'₹500',{sz:34,w:800,cls:'dsp'})+T(x,y+76,'serial '+ser,{sz:18,cls:'mono',k:'2'});
+    return svg(I('person',200,270,2.2,'n')+T(200,395,'You',{sz:28,w:700,cls:'dsp'})+I('person',1400,270,2.2,'n')+T(1400,395,'Your friend',{sz:28,w:700,cls:'dsp'})+
+    T(800,62,'Monday: you lend ₹500',{sz:24,w:600})+AR(320,150,1280,150,{flow:1,k:'val'})+note(800,150,'4CB 739251')+
+    GR(T(800,300,'Friday: a different note comes back',{sz:24,w:600})+AR(1280,390,320,390,{flow:1,k:'val'})+note(800,390,'7KR 118406'),{s:1})+
+    T(800,540,'Different paper. Same ₹500. You are whole.',{sz:32,w:800,cls:'dsp',s:2})+
+    GR(DEF(60,590,1480,'val','VALUE OBJECT','an element that describes, measures or labels: what, how much, when. Any equal one will do.','a thing stored as a number. Storage decides nothing; the business question decides.',{h:96,cw:230,sz:19}),{s:2,x:3})+
+    LP(250,590,1100,150,300,'ent',['AT THE NOTE PRESS','there it is an entity'],{s:3,body:TL(590,652,['Serial 4CB 739251 is one specific note,','accounted for from printing to shredding.'],{a:'start',sz:25,w:600,lh:38})})
+    ,'A banknote is lent and a different one returns')}});
+
+fr({ch:5,title:'Values describe, measure and label the entities around them.',
+  caps:['Two entities from the world: the Member and her Loan.','Values describe them (a name, an address) and measure them (a due date, a loan period, a fine rate).','Even an identifier is a value: M-4412 is a label. The thing it points to is the entity. Entities are the nouns you follow; values are everything you say about them.'],
+  tag:EST,src:'Vernon (2013), ch. 6: a value measures, quantifies or describes a thing.',
+  html:()=>{const ln=(x1,y1,x2,y2,s)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="st s-val" style="stroke-width:3"${s?` data-s="${s}"`:''}/>`;
+    const cap=(x,y,t,s)=>T(x,y,t,{sz:18,k:'2',s});
+    return svg(N(300,330,270,120,'Member','entity',{k:'ent',sz:30})+N(1030,330,270,120,'Loan','entity',{k:'ent',sz:30})+AR(570,390,1028,390,{k:'ent',label:'has open',ly:375})+
+    T(435,100,'DESCRIBE',{sz:20,w:800,cls:'caps',k:'val',s:1})+T(1125,100,'MEASURE',{sz:20,w:800,cls:'caps',k:'val',s:1})+
+    ln(340,236,390,330,1)+C(330,215,'R. Sharma',{s:1})+cap(330,172,'name',1)+ln(435,540,435,450,1)+C(435,560,'12 MG Road, Bengaluru 560001',{s:1})+cap(435,608,'address',1)+
+    ln(1040,236,1100,330,1)+C(1010,215,'27 Oct 2026',{s:1})+cap(1010,172,'due date',1)+ln(1240,236,1210,330,1)+C(1250,215,'14 days',{s:1})+cap(1250,172,'loan period',1)+ln(1165,540,1165,450,1)+C(1165,560,'₹10 per late day',{s:1})+cap(1165,608,'fine rate',1)+
+    T(140,340,'LABEL',{sz:20,w:800,cls:'caps',k:'val',s:2})+ln(192,390,300,390,2)+C(140,390,'M-4412',{mono:1,s:2})+cap(140,438,'member ID',2)+
+    T(1455,340,'LABEL',{sz:20,w:800,cls:'caps',k:'val',s:2})+ln(1300,390,1398,390,2)+C(1455,390,'C-44219',{mono:1,s:2})+cap(1455,438,'copy barcode',2)+
+    GR(R(350,660,900,84,{k:'val',r:18})+T(800,713,'Even an ID is a value. The thing it points to is the entity.',{sz:26,w:700,cls:'dsp'}),{s:2})
+    ,'Value objects attached to the Member and Loan entities')}});
+
+fr({ch:5,title:'A well-built value object is a WIRE.',
+  caps:['Whole: 10 and INR only mean something together, so they travel together. Without it, fine = 10. Ten what?','Immutable: once made, a value is never edited, so no half-edited value can ever exist.','Replaceable: to change it, swap in a new one. Renewing a loan replaces its due date.','Equal by value: same details means the same value. No ID is needed to compare two values.'],
+  tag:DEV,src:'WIRE compresses the value object traits in Evans (2003, ch. 5) and Vernon (2013, ch. 6).',
+  html:()=>{const px=i=>40+i*385,cx=i=>px(i)+182;const say=(i,a,b)=>TL(cx(i),440,a,{sz:25,w:700,lh:34})+TL(cx(i),548,b,{sz:20,k:'2',lh:28});
+    return svg(
+    LT(px(0),30,365,600,'val','W','Whole',C(cx(0)-72,225,'10',{sz:26})+T(cx(0),236,'+',{sz:36,w:700})+C(cx(0)+72,225,'INR',{sz:26})+AR(cx(0),262,cx(0),312,{k:'val'})+P(cx(0),350,'₹10',{k:'val',sz:34})+say(0,['Parts that only mean','something together.'],['Without it: fine = 10.','Ten what?']))+
+    LT(px(1),30,365,600,'val','I','Immutable',C(cx(1),225,'14 days',{sz:28})+I('lock',cx(1),325,1.5,'val')+say(1,['Once made, it','never changes.'],['No half-edited value','can ever exist.']),{s:1})+
+    LT(px(2),30,365,600,'val','R','Replaceable',C(cx(2)-82,225,'27 Oct',{sz:24,k:'n'})+`<line x1="${cx(2)-146}" y1="225" x2="${cx(2)-18}" y2="225" class="st s-bad" style="stroke-width:4"/>`+AR(cx(2)-12,225,cx(2)+24,225,{k:'val'})+C(cx(2)+90,225,'10 Nov',{sz:24})+T(cx(2),330,'the old one is thrown away',{sz:20,k:'2'})+say(2,['To change it,','swap in a new one.'],['Renewing a loan','replaces its due date.']),{s:2})+
+    LT(px(3),30,365,600,'val','E','Equal by value',C(cx(3)-88,225,'14 days',{sz:22})+T(cx(3),237,'=',{sz:40,w:800})+C(cx(3)+88,225,'14 days',{sz:22})+T(cx(3),330,'wherever each one came from',{sz:20,k:'2'})+say(3,['Same details means','the same value.'],['No ID is needed','to compare two values.']),{s:3})
+    ,'WIRE: Whole, Immutable, Replaceable, Equal by value')}});
+
+fr({ch:5,title:'Your turn: predict what an edit does to a shared value, then watch.',
+  caps:['Two loans from the world share one due date value. Dune is renewed to 10 Nov. Predict first what happens to Foundation, then press to see.'],
+  html:()=>`<div class="wz"><div class="ask"><span class="q">If the shared due date is edited in place to 10 Nov, Foundation’s loan is due on</span><button class="lb" data-p="27">27 Oct, unchanged</button><button class="lb" data-p="10">10 Nov, changed</button></div><div class="body" id="lab"></div><div class="res" id="res">Make your prediction.</div></div>`,
+  init:r=>{const lab=r.querySelector('#lab'),res=r.querySelector('#res');let pred=null;
+    const draw=m=>{let s=N(140,70,440,130,'Loan: Dune','member M-4412',{k:'ent',sz:30})+N(140,400,440,130,'Loan: Foundation','member M-2090',{k:m==='edit'?'bad':'ent',sz:30});
+      if(m==='start')s+=AR(580,135,926,280,{k:'val'})+AR(580,465,926,320,{k:'val'})+C(1050,300,'27 Oct 2026',{sz:30})+T(1050,375,'one due date value, shared by two loans',{sz:22});
+      if(m==='edit')s+=AR(580,135,926,280,{k:'bad'})+AR(580,465,926,320,{k:'bad'})+C(1050,300,'10 Nov 2026',{sz:30,k:'bad'})+T(1050,245,'edited in place',{sz:22,w:700,k:'bad'})+T(360,242,'renewed: now due 10 Nov',{sz:23,w:700,k:'ok'})+T(360,572,'changed by accident: now due 10 Nov',{sz:23,w:700,k:'bad'});
+      if(m==='rep')s+=AR(580,135,926,135,{k:'val'})+C(1050,135,'10 Nov 2026',{sz:30})+T(1050,80,'a new value, for this loan only',{sz:22,w:700,k:'ok'})+AR(580,465,926,465,{k:'val'})+C(1050,465,'27 Oct 2026',{sz:30})+T(360,242,'renewed: now due 10 Nov',{sz:23,w:700,k:'ok'})+T(360,572,'untouched: still due 27 Oct',{sz:23,w:700,k:'ok'});
+      lab.innerHTML=svgH(s,600,'Two loans sharing one due date value');lab.firstChild.classList.add('pop')};
+    r.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pred=b.dataset.p;r.querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('sel',x===b));draw('edit');
+      res.className='res '+(pred==='10'?'ok':'bad');res.innerHTML=(pred==='10'?'Right. ':'Not what happens. ')+'Both loans point at the same value, so editing it moves both. A loan nobody touched is now due 10 Nov. <button class="lb pri" id="rep">Now replace instead</button>';
+      r.querySelector('#rep').onclick=()=>{draw('rep');res.className='res ok';res.textContent='Replace, never edit. Dune receives a new due date value, and Foundation keeps the old one. That is what makes a value safe to share.'}});
+    draw('start')}});
+
+/* ================= 6 ENTITY OR VALUE ================= */
+fr({ch:6,title:'One question, asked three ways, settles entity or value.',
+  caps:['Twin: two with identical details. Does the business care which is which?','Time: its details change. Is it still the same one?','Trail: it has a past. Does anyone ask what happened to this one?','Any yes makes it an entity: give it an identity. Three no’s make it a value object: describe it, and build it as a WIRE.'],
+  tag:DEV,src:'The 3T check restates Evans’ test: identity and continuity make an entity.',
+  html:()=>{const row=(y,name,l1,l2,s)=>GR(`<rect x="60" y="${y}" width="230" height="130" rx="20" class="f-fg"/><text x="175" y="${y+81}" font-size="46" font-weight="800" text-anchor="middle" class="pt dsp">${name}</text>`+R(310,y,700,130,{k:'n',r:20})+T(340,y+52,l1,{a:'start',sz:24})+T(340,y+94,l2,{a:'start',sz:27,w:700,cls:'dsp'}),{s});
+    return svg(row(40,'TWIN','Two with identical details.','Does the business care which is which?',0)+row(240,'TIME','Its details change.','Is it still the same one?',1)+row(440,'TRAIL','It has a past.','Does anyone ask what happened to this one?',2)+
+    GR(AR(1012,105,1232,335,{curve:-.16,k:'ent'})+AR(1012,305,1230,368,{k:'ent'})+AR(1012,505,1232,405,{curve:.12,k:'ent'})+T(1062,96,'YES',{sz:22,w:800,k:'ent',cls:'dsp'})+T(1062,296,'YES',{sz:22,w:800,k:'ent',cls:'dsp'})+T(1062,540,'YES',{sz:22,w:800,k:'ent',cls:'dsp'})+N(1234,300,320,140,'ENTITY','any one yes',{k:'ent',sz:32})+T(1394,484,'Give it an identity.',{sz:23,w:600}),{s:3})+
+    GR(AR(660,172,660,238,{k:'val'})+AR(660,372,660,438,{k:'val'})+AR(660,572,660,640,{k:'val'})+T(700,214,'NO',{sz:22,w:800,k:'val',cls:'dsp'})+T(700,414,'NO',{sz:22,w:800,k:'val',cls:'dsp'})+T(700,616,'NO',{sz:22,w:800,k:'val',cls:'dsp'})+N(480,642,360,116,'VALUE OBJECT','three no’s',{k:'val',sz:30})+T(866,708,'Describe it. Build it as a WIRE.',{a:'start',sz:23,w:600}),{s:3})
+    ,'The 3T check: Twin, Time and Trail')}});
+
+const TT=[
+  ['Member','M-4412','e',['y','Two R. Sharmas are two members. The desk must know which.'],['y','New name, new address, same member.'],['y','Her borrowing history is the whole point.']],
+  ['Copy of Dune','C-44219','e',['y','Six look-alikes, and M-4412 holds one particular copy.'],['y','Worn or repaired, it is still C-44219.'],['y','Where is it now? Who had it last?']],
+  ['Loan','L-1, Dune to M-4412','e',['y','Borrowing the same copy twice makes two loans.'],['y','Renewed or returned, it is the same loan.'],['y','Was it late? When did it come back?']],
+  ['Fine payment','₹30 on 14 Oct','e',['y','Two identical payments are still two payments.'],['n','A recorded payment never changes.'],['y','Accounts will ask about this exact payment.']],
+  ['Due date','27 Oct 2026','v',['n','One 27 October is as good as another.'],['n','Move the day and it is a different date.'],['n','Nobody asks what became of 27 October.']],
+  ['Fine amount','₹30','v',['n','Any ₹30 is the same ₹30.'],['n','Make it ₹40 and you have a different amount.'],['n','An amount has no story.']],
+  ['Address','12 MG Road','v',['n','Two members at one address share one address.'],['n','A new street is a new address.'],['n','The library keeps no history of the address itself.']],
+  ['Loan period','14 days','v',['n','Every 14 days is the same 14 days.'],['n','Change it to 21 and it is another period.'],['n','Nothing ever happens to a duration.']]];
+const TQ=[['TWIN','Two with identical details: does the business care which is which?'],['TIME','Its details change: is it still the same one?'],['TRAIL','Does anyone ask what happened to this one?']];
+fr({ch:6,h:1,title:'Your turn: run the 3T check on anything in the world.',
+  caps:['Pick a thing, answer the three questions yourself with Y or N, and read your own verdict. Then press Check to compare with the key.'],
+  html:()=>`<div class="wz"><div class="ask"><span class="q">Thing:</span>${TT.map((t,i)=>`<button class="lb tb" data-i="${i}">${t[0]} <small style="font-weight:500;font-family:var(--f-mono)">${t[1]}</small></button>`).join('')}</div><div class="body" style="display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;min-height:0;align-items:center"><div class="tt">${TQ.map((q,i)=>`<div class="tr" data-r="${i}"><div class="nm">${q[0]}</div><div><span class="q">${q[1]}</span><span class="why"></span></div><span class="yn"><button class="ch" data-a="y">Y</button><button class="ch" data-a="n">N</button></span></div>`).join('')}</div><div style="display:grid;gap:12px"><div class="verdict" id="vd">Your verdict appears here.</div><button class="lb pri" id="chk">Check against the key</button></div></div><div class="res" id="res">Answer all three to see your verdict.</div></div>`,
+  init:r=>{let ti=0,ans=[null,null,null];const rows=[...r.querySelectorAll('.tr')],vd=r.querySelector('#vd'),res=r.querySelector('#res');
+    const reset=()=>{ans=[null,null,null];rows.forEach(w=>{w.className='tr';w.querySelector('.why').textContent='';w.querySelectorAll('.ch').forEach(c=>c.className='ch')});vd.className='verdict';vd.textContent='Your verdict appears here.';res.className='res';res.textContent='Answer all three to see your verdict.'};
+    const verdict=()=>{if(ans.some(a=>a===null)){vd.className='verdict';vd.textContent='Your verdict appears here.';return}const e=ans.includes('y');vd.className='verdict '+(e?'e':'v');vd.innerHTML=e?'ENTITY<small>you said yes at least once</small>':'VALUE OBJECT<small>you said no three times</small>'};
+    r.querySelectorAll('.tb').forEach(b=>b.onclick=()=>{ti=+b.dataset.i;r.querySelectorAll('.tb').forEach((x,j)=>x.classList.toggle('sel',j===ti));reset()});
+    rows.forEach((w,j)=>w.querySelectorAll('.ch').forEach(c=>c.onclick=()=>{ans[j]=c.dataset.a;w.querySelectorAll('.ch').forEach(x=>x.classList.toggle('right',x===c));verdict()}));
+    r.querySelector('#chk').onclick=()=>{if(ans.some(a=>a===null)){res.className='res note';res.textContent='Answer all three first.';return}const t=TT[ti];let wrong=0;rows.forEach((w,j)=>{const k=t[3+j];const ok=ans[j]===k[0];w.classList.toggle('good',ok);w.classList.toggle('off2',!ok);if(!ok)wrong++;w.querySelector('.why').textContent=(ok?'':'Key says '+k[0].toUpperCase()+'. ')+k[1]});
+      const mine=ans.includes('y')?'e':'v';res.className='res '+(wrong?'bad':'ok');res.textContent=wrong?(mine===t[2]?'Your verdict matches the key, and '+wrong+' answer'+(wrong>1?'s':'')+' got there by a different road. Read the red rows.':'Your verdict differs from the key. Read the red rows: the deciding question is the one you answered differently.'):'All three match the key. '+(t[2]==='e'?'One yes is enough: an entity.':'Three no’s: a value object. Build it as a WIRE.')};
+    r.querySelectorAll('.tb')[0].classList.add('sel')}});
+
+fr({ch:6,title:'The verdict belongs to the model, never to the thing.',
+  caps:['A ₹500 note is a value in your wallet and an entity at the note press.','An address is a value where it says where a member lives, and an entity where a postal service follows the address itself.','A seat is a count under general admission and an entity once ticket 14C names it.','A copy of a book is a quantity in the bookshop and an entity in the lending library. Ask the question inside one model at a time.'],
+  tag:EST,src:'Address and seat examples: Evans (2003), ch. 5.',
+  html:()=>{const rows=[['₹500 note','Your wallet','Any ₹500 will do.','The note press','Every serial number is accounted for.'],['Address','A library, a web shop','It says where a member lives.','A postal service, a power utility','The address itself has a history.'],['Seat','General admission','Only the number of seats matters.','Assigned seating','The ticket names seat 14C.'],['Copy of a book','A bookshop','Stock is a quantity: Dune × 6.','A lending library','Each copy is followed by its barcode.']];
+    return svg(T(210,62,'THE THING',{sz:20,w:800,cls:'caps'})+P(670,54,'A VALUE HERE',{k:'val',sz:22})+P(1260,54,'AN ENTITY THERE',{k:'ent',sz:22})+
+    rows.map((r,i)=>{const y=100+i*168;return GR(R(60,y,300,150,{k:'n',r:18})+T(210,y+86,r[0],{sz:28,w:700,cls:'dsp'})+R(380,y,580,150,{k:'val',r:18})+T(410,y+62,r[1],{a:'start',sz:27,w:700,cls:'dsp'})+T(410,y+106,r[2],{a:'start',sz:23})+R(980,y,560,150,{k:'ent',r:18})+T(1010,y+62,r[3],{a:'start',sz:27,w:700,cls:'dsp'})+T(1010,y+106,r[4],{a:'start',sz:23}),{s:i})}).join('')
+    ,'Four things that are values in one model and entities in another')}});
+
+const QC=[['The vehicle, known by its VIN','e','The workshop follows this car through its whole service history.'],['Odometer reading: 42,310 km','v','A measurement. The next reading replaces it.'],['Repair order RO-7781','e','Opened, approved, worked on, closed: it has a life.'],['Labour rate: ₹1,200 per hour','v','It describes a price. Any equal rate is the same rate.'],['Coverage window: 4 years or 100,000 km','v','It describes the warranty. Two equal windows are one window.'],['Warranty claim sent to the manufacturer','e','Submitted, assessed, paid or rejected, one claim at a time.']];
+fr({ch:6,h:1,title:'New domain, same check: a workshop repairs a Polo under warranty.',
+  caps:['The 3T check travels to any domain, because it asks about the business and never about the technology. Press your answer for each.'],
+  src:'Illustrative case. The figures are invented for practice.',
+  html:()=>`<div class="hf"><div class="qc">${QC.map((q,i)=>`<div class="qi" data-i="${i}"><span class="lbl">${q[0]}</span><span class="bt"><button class="ch" data-a="e">Entity</button><button class="ch" data-a="v">Value</button></span><span class="fb"></span></div>`).join('')}</div></div>`,
+  init:r=>r.querySelectorAll('.ch').forEach(b=>b.onclick=()=>{const qi=b.closest('.qi'),q=QC[+qi.dataset.i],fb=qi.querySelector('.fb');
+    if(b.dataset.a===q[1]){qi.querySelectorAll('.ch').forEach(c=>c.classList.remove('wrong'));b.classList.add('right');qi.classList.add('done');fb.textContent=q[2]}
+    else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('wrong','shake');fb.textContent=q[1]==='e'?'Run the Trail test again: does anyone ask what happened to this one?':'Run the Twin test again: would anyone care which one it is?'}})});
+/* ================= 7 AGGREGATE ================= */
+fr({ch:7,title:'A sixth loan slips in because nobody owned the rule.',
+  caps:['The world’s objects, linked every way they are used. Three programs write into the tangle: the desk screen, the kiosk and the night import job.','The rule on the wall says at most 5 open loans. Each writer checked the count on its own, and M-4412 ended up with 6.','Three ways in, and none of them owned the rule. When any object can be changed directly, every rule depends on everyone remembering it.'],
+  tag:EST,src:'The tangled web of objects is how Evans motivates aggregates (2003, ch. 6).',
+  html:()=>{const nd={M:[700,320,200,90,'Member'],L1:[400,170,150,64,'Loan 1'],L2:[930,150,150,64,'Loan 2'],L3:[1060,372,150,64,'Loan 3'],L4:[400,480,150,64,'Loan 4'],L5:[740,520,150,64,'Loan 5'],Cp:[1230,230,170,80,'Copy'],Ti:[1400,400,150,80,'Title'],Fi:[180,320,150,80,'Fine']};
+    const c=k=>[nd[k][0]+nd[k][2]/2,nd[k][1]+nd[k][3]/2];
+    const ed=['M-L1','M-L2','M-L3','M-L4','M-L5','L1-Cp','L2-Cp','L3-Cp','L3-Ti','Cp-Ti','Fi-M','Fi-L1','Fi-L4','L5-Ti','L2-Ti','L4-L5'].map(e=>{const[a,b]=e.split('-'),p=c(a),q=c(b);return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" class="st s-n" style="stroke-width:2.5;opacity:.55"/>`}).join('');
+    return svg(ed+Object.keys(nd).map(k=>N(nd[k][0],nd[k][1],nd[k][2],nd[k][3],nd[k][4],null,{k:'ent',sz:k==='M'?28:22})).join('')+
+    P(190,70,'Desk screen',{k:'n'})+AR(215,92,420,166,{flow:1})+P(700,56,'Self-checkout kiosk',{k:'n'})+AR(780,78,960,146,{flow:1})+P(1330,706,'Night import job',{k:'n'})+AR(1280,684,1160,440,{flow:1})+
+    GR(R(300,690,470,72,{k:'rule'})+T(535,735,'At most 5 open loans per member',{sz:23,w:700,cls:'dsp'})+
+       `<line x1="800" y1="365" x2="1370" y2="552" class="st s-bad" style="stroke-width:3;stroke-dasharray:8 7"/>`+N(1290,520,160,64,'Loan 6',null,{k:'bad',sz:22})+AR(1362,684,1368,588,{k:'bad',flow:1})+P(930,726,'BROKEN: 6 open loans',{k:'bad',sz:21}),{s:1})+
+    T(800,648,'Three ways in. Which one checks the rule?',{sz:30,w:800,cls:'dsp',s:2})
+    ,'A tangle of objects with three writers and a broken rule')}});
+
+fr({ch:7,title:'An aggregate is built up in four moves, around one rule.',
+  caps:['Start with one entity from the world: Member M-4412.','She holds four open loans. Each loan is an entity too, reached through her.','The rule on the wall counts the member and her loans together: at most 5 open loans. The rule needs both at the instant of saving.','Draw one boundary around exactly what the rule counts. Everything inside is changed and saved as one unit. That unit is an aggregate.','Copy C-44219 is out with her, and it still stays outside. A copy has its own life and its own rules, so it is its own aggregate, and Member keeps only its barcode.','An aggregate is a group of elements saved together as one unit, drawn around an invariant. It is not a table join, not a screen, and not everything a thing has.'],
+  tag:EST,src:'Evans (2003), ch. 6, carried on the library instead of Evans’ car example.',
+  html:()=>svg(
+    N(560,120,280,110,'Member','M-4412',{k:'ent',crown:1,mono:1,sz:30})+
+    GR([0,1,2,3].map(i=>{const x=480+i*165;return AR(700,232,x+75,326,{k:'ent',w:2.5})+N(x,330,150,86,'Loan '+(i+1),null,{k:'ent',sz:22})+C(x+75,452,'due '+['27','22','24','25'][i]+' Oct',{sz:16})}).join(''),{s:1})+
+    GR(R(270,330,190,90,{k:'rule'})+I('shield',302,375,.65,'rule')+TL(385,368,['At most 5','open loans'],{sz:19,w:700,cls:'dsp',lh:26})+AR(380,328,610,236,{k:'rule'})+AR(462,375,478,375,{k:'rule'})+TL(365,460,['counts the member','and her loans together'],{sz:16,w:600,k:'rule',lh:21}),{s:2})+
+    GR(B(250,80,900,440)+P(700,80,'ONE AGGREGATE · changed and saved as one',{k:'agg',sz:19}),{s:3})+
+    GR(B(1180,290,330,150)+N(1215,320,260,90,'Copy','C-44219',{k:'ent',crown:1,mono:1,sz:24})+AR(1152,330,1178,355,{dash:1,k:'agg'})+T(1165,300,'ID only',{sz:15,w:700,k:'agg'})+TL(1345,480,['its own life, its own rules,','its own aggregate'],{sz:18,w:600,lh:25}),{s:4})+
+    GR(DEF(60,668,1480,'agg','AGGREGATE','a group of elements changed and saved together as one unit, drawn around an invariant.','a table join, a screen, or everything a thing “has”.',{h:96,cw:210,sz:19}),{s:5})
+  ,'The Member aggregate built up: member, loans, rule, boundary, and a copy outside')});
+
+fr({ch:7,title:'Inside the boundary, the rule is true every time a change is saved.',
+  caps:['The Member aggregate from the world: M-4412 and her four open loans, inside one dashed boundary.','The rule lives inside the boundary: at most 5 open loans. A rule like this is an invariant.','An invariant is a rule that must be true after every saved change. The boundary exists to protect it, and nothing else earns a place inside.','Everything inside is loaded as one, saved as one and deleted as one.'],
+  tag:EST,src:'Evans (2003), ch. 6; Vernon (2013), ch. 10.',
+  html:()=>svg(B(380,100,840,570)+P(800,100,'MEMBER AGGREGATE',{k:'agg',sz:22})+
+    [0,1,2,3].map(i=>{const x=425+i*195;return AR(800,270,x+85,366,{k:'ent',w:2.5})+N(x,370,170,86,'Loan '+(i+1),null,{k:'ent',sz:23})+C(x+85,492,'due '+['27','22','24','25'][i]+' Oct',{sz:17})}).join('')+
+    N(660,160,280,110,'Member','M-4412',{k:'ent',crown:1,mono:1})+
+    GR(R(560,570,480,66,{k:'rule'})+I('shield',604,603,.75,'rule')+T(820,612,'At most 5 open loans',{sz:24,w:700,cls:'dsp'}),{s:1})+
+    GR(R(30,290,310,200,{k:'rule',r:20})+T(185,348,'INVARIANT',{sz:26,w:800,cls:'caps',k:'rule'})+TL(185,400,['a rule that must be true','after every saved change'],{sz:21,w:600,lh:32})+AR(300,492,556,600,{k:'rule',curve:.18}),{s:2})+
+    ['Loaded as one','Saved as one','Deleted as one'].map((t,i)=>P(1410,250+i*140,t,{k:'agg',sz:23,s:3})).join('')+
+    GR(DEF(60,690,1480,'rule','INVARIANT','a rule that must be true after every saved change.','a preference, a display rule or a speed target.',{h:84,cw:190,sz:19}),{s:2})
+  ,'Anatomy of the Member aggregate with its invariant')});
+
+fr({ch:7,title:'The Commit Question decides what sits inside.',
+  caps:['Take any object X next to a root R. The Commit Question: is there a rule about R and X together that must be true at the instant of saving? Yes means inside.','No? Then the Catch-up Question: is anyone hurt if X catches up a few seconds later? If nobody is, X stays outside, in its own aggregate, linked by ID.','The size brake: everything inside is saved as one, so every writer gets in the others’ way. Keep it small.','The boundary reaches as far as the same-instant rule reaches, and no further.'],
+  tag:DEV,src:'Built on Vernon’s rules of thumb for aggregate design (2013, ch. 10).',
+  html:()=>svg(N(50,110,300,130,'Object X','sits next to root R',{k:'n'})+AR(350,175,458,175)+
+    R(460,80,640,190,{k:'agg',r:22})+T(780,126,'THE COMMIT QUESTION',{sz:19,w:800,cls:'caps',k:'agg'})+TL(780,178,['Is there a rule about R and X together that','must be true at the instant of saving?'],{sz:25,w:600,lh:38})+
+    AR(1100,175,1228,175,{k:'agg'})+T(1164,158,'YES',{sz:21,w:800,k:'agg',cls:'dsp'})+N(1230,105,320,140,'INSIDE','same boundary as R',{k:'agg',sz:32})+
+    GR(AR(780,270,780,358)+T(820,324,'NO',{sz:21,w:800,cls:'dsp'})+R(460,360,640,170,{k:'n',r:22})+T(780,404,'THE CATCH-UP QUESTION',{sz:19,w:800,cls:'caps'})+TL(780,454,['Is anyone hurt if X catches up','a few seconds later?'],{sz:25,w:600,lh:38})+
+      AR(1100,470,1228,470)+T(1164,453,'NO',{sz:21,w:800,cls:'dsp'})+N(1230,395,320,140,'OUTSIDE','own aggregate, linked by ID',{k:'n',sz:32})+AR(1060,358,1320,248,{curve:-.14,k:'agg'})+T(1150,322,'YES',{sz:21,w:800,k:'agg',cls:'dsp'}),{s:1})+
+    GR(R(50,580,1500,84,{k:'rule',r:18})+T(800,632,'SIZE BRAKE: everything inside is saved as one, so every writer gets in the others’ way. Keep it small.',{sz:23,w:600}),{s:2})+
+    GR(R(200,690,1200,84,{k:'agg',r:18})+T(800,744,'BOUNDARY  =  as far as the same-instant rule reaches, and no further',{sz:28,w:800,cls:'dsp'}),{s:3})
+  ,'Decision ladder: the Commit Question and the Catch-up Question')});
+
+const BC=[['Loan','loan'],['Copy','copy'],['Fine','fine'],['Title','title']];
+fr({ch:7,title:'Your turn: draw the boundary around Member, then run Tuesday.',
+  caps:['Decide for each candidate whether it sits inside the Member aggregate, then run the day. The output shows whether the rule held and who had to wait.'],
+  html:()=>`<div class="wz"><div class="ask"><span class="q">Inside the Member aggregate?</span><span class="cands">${BC.map(c=>`<span class="cand" data-c="${c[1]}">${c[0]}<button class="lb in" data-v="1">inside</button><button class="lb out" data-v="0">outside</button></span>`).join('')}</span><button class="lb pri" id="run">Run Tuesday</button></div><div class="body" style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;min-height:0;align-items:start"><div id="pic"></div><div class="outp" id="out">Set every candidate, then run.</div></div></div>`,
+  init:r=>{const st={loan:null,copy:null,fine:null,title:null};const pic=r.querySelector('#pic'),out=r.querySelector('#out');
+    const draw=()=>{const ins=Object.keys(st).filter(k=>st[k]===1),outs=Object.keys(st).filter(k=>st[k]===0),und=Object.keys(st).filter(k=>st[k]===null);const h=150+Math.max(1,ins.length)*96;
+      let s=B(30,30,540,h+40)+P(300,30,'MEMBER AGGREGATE',{k:'agg',sz:19})+N(160,80,280,96,'Member','M-4412 · open loans 4',{k:'ent',crown:1,sz:24});
+      const nm={loan:['Loans','up to 5 open'],copy:['Copy','C-44219'],fine:['Fine','₹30, not yet raised'],title:['Title','Dune']};
+      ins.forEach((k,i)=>{s+=AR(300,178,300,206+i*96,{k:'ent',w:2.5})+N(160,210+i*96,280,76,nm[k][0],nm[k][1],{k:'ent',sz:22})});
+      outs.forEach((k,i)=>{const x=610,y=40+i*140;s+=B(x,y,270,120)+N(x+15,y+22,240,76,nm[k][0],nm[k][1],{k:'ent',sz:22})+AR(572,128,x-2,y+60,{dash:1,k:'agg'})});
+      und.forEach((k,i)=>{s+=C(130+i*215,600,nm[k][0]+': undecided',{k:'n',sz:18})});
+      pic.innerHTML=`<svg class="pic" viewBox="0 0 900 640" role="img" aria-label="The boundary as drawn">${s}</svg>`};
+    r.querySelectorAll('.cand').forEach(c=>c.querySelectorAll('.lb').forEach(b=>b.onclick=()=>{st[c.dataset.c]=+b.dataset.v;c.querySelectorAll('.lb').forEach(x=>x.classList.toggle('sel',x===b));draw()}));
+    r.querySelector('#run').onclick=()=>{if(Object.values(st).some(v=>v===null)){out.innerHTML='<span class="warn">Decide every candidate first.</span>';return}
+      let h='',score=0;
+      h+='<b>10:42</b> desk: M-4412 borrows Dune, her 5th.\n';
+      h+=(st.loan?'  <span class="ok">root counts 4 open loans, allows the 5th: now 5</span>':'  loans sit outside, so the root cannot count them: <span class="warn">accepted without a check</span>')+'\n';
+      h+='<b>10:51</b> kiosk: M-4412 tries a 6th.\n';
+      if(st.loan){h+='  <span class="ok">root counts 5, limit 5: REFUSED. the rule held</span>\n';score++}else h+='  <span class="bad">nobody counted: ACCEPTED. 6 open loans, the rule is broken</span>\n';
+      h+='<b>10:53</b> desk 2: M-2090 borrows another copy of Dune, C-44220.\n';
+      if(st.copy)h+='  <span class="bad">Copy sits inside M-4412’s aggregate, so this save waits for hers to finish. two unrelated members collide</span>\n';else{h+='  <span class="ok">Copy is its own aggregate, known by barcode: proceeds at once</span>\n';score++}
+      h+='<b>11:10</b> M-2090 returns Foundation, 3 days late.\n';
+      if(st.fine)h+='  <span class="warn">Fine sits inside, so the return cannot save until the fine is computed in the same instant. a fine a moment later would have hurt nobody</span>\n';else{h+='  <span class="ok">the return saves; the ₹30 fine is raised a moment later by Accounts. nobody is hurt</span>\n';score++}
+      h+='<b>11:30</b> catalogue team corrects the author field of Dune.\n';
+      if(st.title)h+='  <span class="bad">Title sits inside the Member aggregate, so a catalogue edit now collides with every lending save</span>\n';else{h+='  <span class="ok">Title is its own aggregate: the catalogue edit touches nobody at the desk</span>\n';score++}
+      h+='\n'+(score===4?'<span class="ok"><b>VERDICT: the boundary is right.</b> Loans inside, because the limit counts them at the instant of saving. Everything else outside, known by its ID.</span>':`<span class="warn"><b>VERDICT: ${4-score} of 4 moves went wrong.</b> Inside means a same-instant rule needs it. Outside means it can catch up or has a life of its own.</span>`);
+      out.innerHTML=h};draw()}});
+
+fr({ch:7,title:'Three candidates walk the ladder around Member.',
+  caps:['Loan: is there a same-instant rule with Member? Yes. The limit of 5 counts the open loans together. Inside.','Copy: no rule about Member needs the copy’s details. It outlives this loan and serves other members. Outside, known by its ID.','Fine: not at the same instant. A fine may appear a moment after a late return, and nobody is hurt. Outside, raised later.'],
+  html:()=>{const rw=(i,name,lines,verdict,k,s)=>{const y=40+i*245;return GR(N(650,y+40,190,110,name,null,{k:'ent',sz:28})+AR(842,y+95,888,y+95)+R(890,y,400,190,{k:'n',r:20})+TL(912,y+64,lines,{a:'start',sz:22,w:600,lh:34})+AR(1292,y+95,1336,y+95,{k})+P(1450,y+95,verdict,{k,sz:20}),{s})};
+    return svg(B(50,90,520,500)+P(310,90,'MEMBER AGGREGATE',{k:'agg',sz:20})+N(180,150,260,100,'Member','M-4412',{k:'ent',crown:1,mono:1})+R(150,490,320,62,{k:'rule'})+T(310,530,'At most 5 open loans',{sz:22,w:700,cls:'dsp'})+
+    GR(AR(310,250,310,308,{k:'ent'})+N(180,310,260,100,'Loans','up to 5 open',{k:'ent'}),{})+
+    GR(B(50,625,250,145)+N(75,655,200,90,'Copy','C-44219',{k:'ent',mono:1,sz:22})+AR(180,360,112,623,{dash:1,k:'agg',curve:.25}),{s:1})+
+    GR(B(320,625,250,145)+N(345,655,200,90,'Fine','raised later',{k:'ent',sz:22}),{s:2})+
+    rw(0,'Loan',['Same-instant rule with Member?','Yes. The limit of 5 counts','the open loans together.'],'INSIDE','agg',0)+
+    rw(1,'Copy',['No rule about Member needs','the copy’s details. It outlives','this loan and serves others.'],'OUTSIDE, BY ID','n',1)+
+    rw(2,'Fine',['Not at the same instant.','A fine may appear a moment','after a late return.'],'OUTSIDE, LATER','n',2)
+    ,'Loan, Copy and Fine tested against the Member aggregate')}});
+
+fr({ch:7,title:'Draw the boundary too wide and every desk gets in every other desk’s way.',
+  caps:['One aggregate for the whole library: every save waits for every other save. Two of three desks must retry.','One aggregate per member: three desks save side by side, and the rule still holds for each member.','Vernon’s four rules of thumb: protect true invariants inside, design small, reference others by identity, update others with eventual consistency.'],
+  tag:EST,src:'Four rules of thumb: Vaughn Vernon, Implementing Domain-Driven Design (2013), ch. 10.',
+  html:()=>{let g='';for(let r=0;r<4;r++)for(let c=0;c<6;c++)g+=R(92+c*106,112+r*88,86,54,{k:'ent',r:10});
+    const desk=(x,t,k,s)=>GR(P(x,548,t,{k,sz:18})+AR(x,528,x,486,{k}),{s});
+    const small=i=>{const x=850+i*240;return B(x,80,210,400)+N(x+25,112,160,70,'Member',null,{k:'ent',sz:20})+[0,1,2].map(j=>R(x+45,214+j*84,120,56,{k:'ent',r:10})).join('')+desk(x+105,'Desk '+(i+1)+': saving','ok')};
+    const rules=[['Protect true invariants','inside the boundary.'],['Design small','aggregates.'],['Reference other aggregates','by identity only.'],['Update other aggregates','with eventual consistency.']];
+    return svg(T(400,52,'ONE AGGREGATE FOR THE WHOLE LIBRARY',{sz:19,w:800,cls:'caps',k:'bad'})+B(60,80,680,400,{k:'bad'})+g+desk(160,'Desk 1: saving','ok')+desk(380,'Desk 2: must retry','bad')+desk(610,'Desk 3: must retry','bad')+
+    GR(T(1200,52,'ONE AGGREGATE PER MEMBER',{sz:19,w:800,cls:'caps',k:'agg'})+small(0)+small(1)+small(2),{s:1})+
+    rules.map((l,i)=>{const x=40+i*385;return GR(R(x,612,365,130,{k:'agg',r:18})+`<circle cx="${x+44}" cy="677" r="25" class="f-agg"/><text x="${x+44}" y="686" font-size="26" font-weight="800" text-anchor="middle" class="pt dsp">${i+1}</text>`+TL(x+84,668,l,{a:'start',sz:20,w:600,lh:30}),{s:2})}).join('')
+    ,'A library-wide aggregate against one aggregate per member')}});
+
+/* ================= 8 AGGREGATE ROOT ================= */
+fr({ch:8,title:'Every aggregate has exactly one door, and the door is an entity.',
+  caps:['Three callers want to change the Member aggregate: the desk screen, the kiosk and the night import job.','All three enter through one entity, Member. That entity is the aggregate root: the only member of the aggregate the outside world may talk to.','There is no way in from the side. A direct write to a loan is refused by the design itself.','Copy is a different aggregate with its own door, even though M-4412 is holding C-44219 right now. The Member aggregate keeps only the copy’s ID.','The root is a role that one entity inside the group plays. It is not the biggest table and not a parent key.'],
+  tag:EST,src:'Root rules: Evans (2003), ch. 6. House-and-owner version: A. Badhai, Medium (2025).',
+  html:()=>svg(B(520,130,640,500)+P(900,130,'MEMBER AGGREGATE',{k:'agg',sz:21})+
+    [0,1,2].map(i=>AR(660,390,818,240+i*130,{k:'ent',w:2.5})+N(820,200+i*130,200,80,'Loan '+(i+1),null,{k:'ent',sz:23})).join('')+
+    R(700,566,400,50,{k:'rule'})+T(900,599,'At most 5 open loans',{sz:21,w:700,cls:'dsp'})+
+    GR(N(400,330,260,120,'Member','M-4412',{k:'ent',crown:1,mono:1,sz:30})+T(530,490,'THE ROOT',{sz:19,w:800,cls:'caps',k:'root'}),{s:1})+
+    P(150,200,'Desk screen',{k:'n'})+P(150,390,'Self-checkout kiosk',{k:'n'})+P(150,580,'Night import job',{k:'n'})+
+    GR(AR(232,214,398,358,{flow:1})+AR(280,390,398,390,{flow:1})+AR(205,558,398,424,{flow:1}),{s:1})+
+    GR(AR(262,588,496,560,{k:'bad'})+`<circle cx="520" cy="557" r="23" class="f-bad"/><rect x="506" y="552" width="28" height="10" rx="3" style="fill:var(--ink-on)"/>`+T(370,668,'no way in from the side',{sz:22,w:700,k:'bad'}),{s:2})+
+    GR(B(1250,290,300,200)+N(1285,330,230,120,'Copy','C-44219',{k:'ent',crown:1,mono:1})+AR(1020,240,1283,372,{dash:1,k:'agg'})+T(1205,292,'ID only',{sz:17,w:700,k:'agg'})+TL(1400,540,['M-4412 has the copy, yet','Copy keeps its own door.'],{sz:21,w:600,lh:30}),{s:3})+
+    GR(DEF(60,704,1480,'root','AGGREGATE ROOT','the one entity in the group that everyone outside must go through, and that checks the rules.','the biggest table or the parent key. It is a role one entity plays.',{h:84,cw:260,sz:18}),{s:4})
+  ,'Three callers all entering the Member aggregate through its root')});
+
+fr({ch:8,title:'Ask the root for a sixth loan and it says no.',
+  caps:['M-4412 holds 4 books. Send requests through the root, or skip it and write directly, and watch what the rule does each time.'],
+  html:()=>`<div class="lab"><div class="labc"><button class="lb pri" data-a="ask">Ask the root: borrow one more</button><button class="lb dng" data-a="skip">Skip the root: write a loan directly</button><button class="lb" data-a="reset">Reset</button></div><div class="labp" id="lab"></div></div>`,
+  init:r=>{const lab=r.querySelector('#lab');let n,log,lk,refused,skipped;
+    const reset=()=>{n=4;log=['M-4412 holds 4 books and puts Dune on the desk.','Send the request either way and watch the rule.'];lk='n';refused=false;skipped=false};
+    const draw=()=>{const broken=n>5;let s=B(520,60,1020,440,{k:broken?'bad':'agg'})+P(1030,60,'MEMBER AGGREGATE',{k:broken?'bad':'agg',sz:21});
+      for(let i=0;i<5;i++){const x=720+i*160;s+=i<n?N(x,290,140,84,'Loan '+(i+1),null,{k:'ent',sz:21}):`<rect x="${x}" y="290" width="140" height="84" rx="16" class="bnd s-n" style="fill:none;stroke-width:2.5"/>`}
+      for(let i=5;i<n;i++)s+=N(720+(i-5)*160,392,140,84,'Loan '+(i+1),null,{k:'bad',sz:21});
+      s+=R(820,112,440,60,{k:broken?'bad':'rule'})+I('shield',856,142,.7,broken?'bad':'rule')+T(1060,151,broken?'Rule broken: '+n+' open loans':'At most 5 open loans',{sz:22,w:700,cls:'dsp'});
+      if(skipped)s+=AR(215,318,716,broken?436:345,{k:'bad',flow:1});
+      s+=`<g class="${refused?'shake':''}">`+N(400,190,260,130,'Member','open loans: '+n+' of 5',{k:'ent',crown:1,sz:30})+`</g>`+AR(660,255,716,318,{k:'ent',w:2.5});
+      s+=I('person',150,255,1.8,'n')+T(150,362,'the desk',{sz:22})+(skipped?'':AR(222,255,396,255,{flow:1}));
+      s+=R(60,540,1480,124,{k:lk,r:20})+T(100,592,log[0],{a:'start',sz:27,w:700,cls:'dsp'})+T(100,636,log[1],{a:'start',sz:23});
+      lab.innerHTML=svgH(s,690,'The root accepting or refusing a loan');refused=false};
+    const act={ask:()=>{skipped=false;if(n<5){n++;log=['The root checks: '+(n-1)+' open, limit 5. Allowed.','Loan '+n+' is created inside the boundary.'];lk='ok'}else{refused=true;log=['The root checks: '+n+' open, limit 5. Refused.',n>5?'Nothing more is added, but the damage is already inside.':'Nothing changes, and the rule still holds.'];lk='root'}},
+      skip:()=>{if(n<10){n++;skipped=true;log=['A loan was written directly. Nobody was asked.',n>5?'The model now holds '+n+' open loans. The rule is broken.':'This time the count is legal. Luck is doing the root’s job.'];lk=n>5?'bad':'rule'}},reset};
+    r.querySelectorAll('.lb').forEach(b=>b.onclick=()=>{act[b.dataset.a]();draw()});reset();draw()}});
+
+fr({ch:8,title:'The root is the DOOR.',
+  caps:['Direct lookup: only the root is looked up directly. The inside is reached through the root.','Outside holds its ID only. An outsider such as a Fine keeps M-4412 and never a handle on the inside.','Orders enter here: every change arrives as a request to the root. No one writes to the inside directly.','Rules checked here: the root checks the invariants before anything is saved. One door means one place where the rule lives.','Without a door: three writers, three places to remember the rule. With a door: three writers, one place that enforces it.'],
+  tag:DEV,src:'Each letter restates a root rule from Evans (2003), ch. 6.',
+  html:()=>{const px=i=>40+i*385,cx=i=>px(i)+182;const say=(i,a,b)=>TL(cx(i),448,a,{sz:24,w:700,lh:33})+TL(cx(i),552,b,{sz:20,k:'2',lh:28});
+    return svg(
+    LT(px(0),20,365,600,'root','D','Direct lookup',I('lens',cx(0)-118,238,1.25,'root')+AR(cx(0)-80,238,cx(0)-38,238,{k:'root'})+N(cx(0)-34,198,160,80,'Member',null,{k:'ent',sz:22})+AR(cx(0)+46,280,cx(0)+46,318,{k:'ent',w:2.5})+N(cx(0)-34,320,160,60,'Loan 3',null,{k:'ent',sz:20})+say(0,['Only the root is','looked up directly.'],['The inside is reached','through the root.']),{nsz:20})+
+    LT(px(1),20,365,600,'root','O','Outside: ID only',N(cx(1)-160,200,130,80,'Fine',null,{k:'ent',sz:22})+`<line x1="${cx(1)-30}" y1="240" x2="${cx(1)+18}" y2="240" class="st s-val" style="stroke-width:3"/>`+C(cx(1)+75,240,'M-4412',{mono:1,sz:22})+T(cx(1),338,'an ID, never a handle on the inside',{sz:18,k:'2'})+say(1,['Outsiders keep the','root’s ID only.'],['Nothing from inside','is held on to.']),{s:1,nsz:20})+
+    LT(px(2),20,365,600,'root','O','Orders enter',AR(cx(2)-150,195,cx(2)+18,240,{flow:1})+AR(cx(2)-150,258,cx(2)+18,258,{flow:1})+AR(cx(2)-150,321,cx(2)+18,276,{flow:1})+I('door',cx(2)+62,258,1.7,'root')+say(2,['Every change arrives','as a request to the root.'],['No one writes to the','inside directly.']),{s:2,nsz:20})+
+    LT(px(3),20,365,600,'root','R','Rules checked',I('door',cx(3)-55,258,1.7,'root')+I('shield',cx(3)+55,258,1.6,'rule')+say(3,['The root checks the','invariants before saving.'],['One place where','the rule lives.']),{s:3,nsz:20})+
+    GR(R(40,640,750,110,{k:'bad',r:18})+T(70,684,'WITHOUT A DOOR',{a:'start',sz:19,w:800,cls:'caps',k:'bad'})+T(70,722,'Three writers, three places to remember the rule.',{a:'start',sz:24,w:600})+
+       R(810,640,750,110,{k:'ok',r:18})+T(840,684,'WITH A DOOR',{a:'start',sz:19,w:800,cls:'caps',k:'ok'})+T(840,722,'Three writers, one place that enforces it.',{a:'start',sz:24,w:600}),{s:4})
+    ,'DOOR: Direct lookup, Outside holds its ID, Orders enter here, Rules checked here')}});
+
+fr({ch:8,title:'Three questions pick the root from the entities inside.',
+  caps:['Who does the outside world ask for? The desk scans the member card. Nobody arrives holding a loan.','Who can see everything the rule needs? Member sees all of its open loans. A loan sees only itself.','Who is still there when the others end? The member stays for years. A loan ends when the book returns.','So Member is the root, with a global identity. Loan is inside, with a local identity: loan 3 of M-4412.','A root does not own what it merely refers to, and it is not chosen by the size of its record. Many aggregates are a root with values and nothing else.'],
+  tag:DEV,src:'Vernon reports that on one project about 70% of aggregates were a root entity with only value-typed properties (Effective Aggregate Design, 2011).',
+  html:()=>{const rows=[['Who does the outside world ask for?','The desk scans the member card.','Nobody arrives holding a loan.'],['Who can see everything the rule needs?','It sees all of its open loans.','It sees only itself.'],['Who is still there when the others end?','The member stays for years.','It ends when the book returns.']];
+    const note=(x,ic,k,l,s)=>GR(R(x,650,480,110,{k,r:18})+I(ic,x+46,705,.9,k)+TL(x+86,696,l,{a:'start',sz:21,w:600,lh:30}),{s});
+    return svg(T(330,60,'THE QUESTION',{sz:20,w:800,cls:'caps'})+P(845,52,'MEMBER',{k:'ent',sz:22})+P(1315,52,'LOAN',{k:'ent',sz:22})+
+    rows.map((r,i)=>{const y=92+i*135;return GR(R(60,y,540,120,{k:'n',r:18})+T(90,y+68,r[0],{a:'start',sz:24,w:700,cls:'dsp'})+R(620,y,450,120,{k:'ok',r:18})+I('tick',664,y+60,.9,'ok')+T(702,y+68,r[1],{a:'start',sz:22})+R(1090,y,450,120,{k:'n',r:18})+I('cross',1134,y+60,.9,'bad')+T(1172,y+68,r[2],{a:'start',sz:22}),{s:i})}).join('')+
+    GR(R(60,500,540,124,{k:'n',r:18})+T(90,572,'So the verdict is',{a:'start',sz:24,w:700,cls:'dsp'})+R(620,500,450,124,{k:'root',r:18})+crown(666,566)+T(706,552,'ROOT',{a:'start',sz:30,w:800,cls:'dsp'})+T(706,592,'global identity: M-4412',{a:'start',sz:20,cls:'mono'})+
+      R(1090,500,450,124,{k:'ent',r:18})+T(1120,552,'INSIDE',{a:'start',sz:30,w:800,cls:'dsp'})+T(1120,592,'local identity: loan 3 of M-4412',{a:'start',sz:19,cls:'mono'}),{s:3})+
+    note(60,'cross','rule',['A root does not own what','it merely refers to.'],4)+note(560,'cross','rule',['A root is not chosen by','the size of its record.'],4)+note(1060,'tick','ok',['Many aggregates are a root','with values and nothing else.'],4)
+    ,'Member and Loan compared on three root questions')}});
+
+/* ================= 9 SCENE TO MODEL ================= */
+fr({ch:9,title:'Five moves take you from a scene to a model: SCENE.',
+  caps:['Story: tell it in the expert’s own sentences. The Read-Aloud Test keeps you honest.','Candidates: pull out every thing the sentences name, nouns and numbers alike.','Entity or value: sort each candidate with the 3T check, and build the values as a WIRE.','Non-negotiable: list what must always be true. These are the invariants.','Enclose: draw the boundary with the Commit Question and name the door with DOOR. Each pass ends with the Read-Aloud Test, and a frown sends you round again.'],
+  tag:DEV,src:'SCENE is this course’s sequence for the tools in the earlier chapters.',
+  html:()=>{const d=[['mod','S','Story',['Tell it in the','expert’s own','sentences.'],'Read-Aloud Test'],['dom','C','Candidates',['Pull out every','thing the','sentences name.'],'nouns and numbers'],['ent','E','Entity or value',['Sort each','candidate.'],'3T, then WIRE'],['rule','N','Non-negotiable',['List what must','always be true.'],'invariants'],['agg','E','Enclose',['Draw the','boundary and','name the door.'],'Commit Question, DOOR']];
+    return svg(d.map((p,i)=>{const x=40+i*308,cx=x+144;return LT(x,40,288,520,p[0],p[1],p[2],TL(cx,235,p[3],{sz:25,w:700,lh:35})+T(cx,440,'TOOL',{sz:16,w:800,cls:'caps',k:'2'})+P(cx,485,p[4],{k:p[0],sz:17}),{s:i,nsz:15})}).join('')+
+    AR(60,620,1540,620,{flow:1,s:4})+T(800,690,'Each pass ends with the Read-Aloud Test. A frown from the expert sends you round again.',{sz:25,w:600,s:4})
+    ,'SCENE: Story, Candidates, Entity or value, Non-negotiable rules, Enclose')}});
+
+const trk=()=>'SCENE'.split('').map((l,i)=>{const x=1300+i*58;return `<circle cx="${x}" cy="752" r="23" class="f-s2"/><text x="${x}" y="761" font-size="25" font-weight="800" text-anchor="middle" class="t c-2 dsp">${l}</text><g${i?` data-s="${i}"`:''}><circle cx="${x}" cy="752" r="23" class="f-fg"/><text x="${x}" y="761" font-size="25" font-weight="800" text-anchor="middle" class="pt dsp">${l}</text></g>`}).join('');
+fr({ch:9,title:'SCENE, run on Tuesday at 10:42.',
+  caps:['Story: three sentences in the librarian’s words.','Candidates: every thing the sentences name.','Entity or value: the 3T check on each candidate. Four entities, six values.','Non-negotiable rule: one invariant, at most 5 open loans per member.','Enclose: the Commit Question puts the loans inside Member, and DOOR makes Member the door. Copy and Title keep their own doors, known by ID.'],
+  html:()=>svg(story(['R. Sharma borrows a copy of Dune.','The loan is due in 14 days.','A member may hold at most 5 books.'])+
+    [['R. Sharma',130],['member',300],['copy',430],['Dune',550],['loan',670],['14 days',810],['due date',980],['at most 5',1150]].map(c=>C(c[1],150,c[0],{k:'n',s:1,x:2})).join('')+
+    GR(P(230,160,'ENTITY: which one?',{k:'ent',sz:19})+P(590,160,'VALUE: what, how much, when?',{k:'val',sz:19})+
+      N(120,300,250,100,'Member',null,{k:'ent'})+C(165,450,'R. Sharma',{sz:18})+C(320,450,'M-4412',{sz:18,mono:1})+
+      AR(370,350,518,350,{k:'ent'})+N(520,300,230,100,'Loan',null,{k:'ent'})+C(560,450,'27 Oct 2026',{sz:18})+C(715,450,'14 days',{sz:18})+
+      N(1000,235,230,100,'Copy',null,{k:'ent'})+C(1330,285,'C-44219',{sz:18,mono:1})+N(1000,505,230,100,'Title','Dune',{k:'ent'})+C(1330,555,'ISBN',{sz:18})+
+      AR(750,335,998,290,{dash:1,k:'agg'})+AR(1115,337,1115,503,{dash:1,k:'agg'}),{s:2})+
+    GR(R(190,540,500,62,{k:'rule'})+I('shield',226,571,.7,'rule')+T(455,580,'At most 5 open loans per member',{sz:22,w:700,cls:'dsp'}),{s:3})+
+    GR(B(80,255,720,385)+P(440,640,'MEMBER AGGREGATE · door: Member',{k:'agg',sz:19})+crown(150,296)+B(970,195,480,165)+crown(1030,231)+B(970,465,480,165)+crown(1030,501)+T(872,290,'ID only',{sz:17,w:700,k:'agg'})+T(1130,425,'ID only',{sz:17,w:700,k:'agg',a:'start'}),{s:4})+
+    trk()
+  ,'The library scene turned into entities, values, a rule and three aggregates')});
+
+fr({ch:9,title:'Your turn: a Polo arrives for a brake repair under warranty.',
+  caps:['Read the three sentences, then answer the three questions in your head before the reveal.','Entities and values: Repair order and its Job lines, Vehicle, Customer and Warranty claim are followed; estimates, dates, hours and readings describe them.','The same-instant rule lives between the repair order and its job lines, so they share one boundary and the repair order is the door. Dashed arrows carry an ID and nothing else.'],
+  src:'Illustrative case. The figures are invented for practice.',
+  html:()=>svg(story([['A customer brings in a Polo,','identified by its VIN.'],['The advisor opens a repair order','and adds jobs to it.'],['Approved jobs may never exceed','the signed estimate of ₹18,000.']])+
+    ['Which things are entities, and which are values?','Where is the same-instant rule?','Who is the door?'].map((q,i)=>GR(R(300,190+i*150,1000,110,{k:'n',r:24})+`<circle cx="370" cy="${245+i*150}" r="30" class="f-fg"/><text x="370" y="${256+i*150}" font-size="30" font-weight="800" text-anchor="middle" class="pt dsp">${i+1}</text>`+T(430,257+i*150,q,{a:'start',sz:33,w:700,cls:'dsp'}),{x:1})).join('')+
+    GR(N(420,290,280,100,'Repair order','RO-7781',{k:'ent',mono:1})+AR(560,392,560,458,{k:'ent',w:2.5})+N(420,460,280,90,'Job line','job 2 of RO-7781',{k:'ent',sz:24})+
+      C(215,320,'estimate ₹18,000',{sz:18})+C(215,380,'opened 14 Oct 2026',{sz:18})+C(215,505,'2.5 hours at ₹1,200',{sz:18})+
+      N(980,190,250,96,'Vehicle','VIN',{k:'ent'})+C(1385,238,'42,310 km',{sz:18})+N(980,370,250,96,'Customer',null,{k:'ent'})+C(1385,418,'name, phone',{sz:18})+
+      N(980,550,250,96,'Warranty claim',null,{k:'ent',sz:24})+C(1385,598,'4 years or 100,000 km',{sz:17}),{s:1})+
+    GR(R(160,582,560,60,{k:'rule'})+I('shield',196,612,.7,'rule')+T(458,620,'Approved jobs never exceed the estimate',{sz:21,w:700,cls:'dsp'})+
+      B(70,245,700,425)+P(420,670,'REPAIR ORDER AGGREGATE · door: Repair order',{k:'agg',sz:18})+crown(450,286)+
+      B(950,160,590,150)+crown(1010,186)+B(950,340,590,150)+crown(1010,366)+B(950,520,590,150)+crown(1010,546)+
+      AR(700,312,948,240,{dash:1,k:'agg'})+AR(700,338,948,412,{dash:1,k:'agg'})+AR(978,600,704,372,{dash:1,k:'agg'})+T(860,744,'Dashed arrows carry an ID and nothing else.',{sz:21,w:600}),{s:2})
+  ,'A vehicle repair scene turned into a model')});
+
+/* ================= 10 KIT AND CHECK ================= */
+const KT=[['What world do we serve?','DOMAIN','dom',['Paper Test: would it exist on paper cards?'],2],['What do we choose to see?','MODEL','mod',['Model = Domain − what the question does not need','Read-Aloud Test with the expert'],3],['Which one?','ENTITY','ent',['3T check: Twin, Time, Trail. Any yes.'],4],['What, how much, when?','VALUE OBJECT','val',['3T check: three no’s. Then build it as a WIRE:','Whole, Immutable, Replaceable, Equal by value'],5],['What must change together?','AGGREGATE','agg',['Commit Question, then the Catch-up Question,','then the size brake'],7],['Who is the door?','AGGREGATE ROOT','root',['DOOR: Direct lookup, Outside holds its ID,','Orders enter here, Rules checked here'],8],['How do I get from scene to model?','ALL SIX','n',['SCENE: Story, Candidates, Entity or value,','Non-negotiable rules, Enclose'],9]];
+fr({ch:10,title:'Six questions, six tools, one page.',
+  caps:['The terms in the pills are for the examiner. The devices beside them are for your own thinking, and an examiner expects the terms, never the nicknames.'],
+  html:()=>svg(KT.map((r,i)=>{const y=14+i*84;return `<g data-go="${r[4]}" tabindex="0" role="button" class="go">`+R(40,y,1520,74,{k:r[2]==='n'?'n':r[2],r:16})+T(70,y+46,r[0],{a:'start',sz:24,w:700,cls:'dsp'})+P(700,y+37,r[1],{k:r[2],sz:20})+TL(880,y+(r[3].length>1?31:46),r[3],{a:'start',sz:21,lh:28})+`</g>`}).join('')+
+    R(40,618,750,150,{k:'ok',r:18})+T(70,660,'ESTABLISHED: EXAM VOCABULARY',{a:'start',sz:19,w:800,cls:'caps',k:'ok'})+TL(70,700,['The six terms and their definitions,','from Evans (2003) and Vernon (2013).'],{a:'start',sz:22,w:600,lh:32})+
+    R(810,618,750,150,{k:'n',r:18})+T(840,660,'COURSE DEVICES: MEMORY AIDS',{a:'start',sz:19,w:800,cls:'caps'})+TL(840,696,['Paper Test, Read-Aloud Test, 3T, WIRE, the two questions,','DOOR and SCENE. An examiner expects the terms,','never the nicknames.'],{a:'start',sz:21,w:600,lh:28})
+  ,'Every litmus test of the session on one page')});
+
+const MQ=[
+  {q:'A courier company and a library both store “12 MG Road”. Which statement holds?',k:1,o:[['An address is always a value object.','“Always” fails. In Evans’ postal service example the address is an entity.'],['A value in one model, an entity in the other.','Right. The library describes a member with it; the courier follows what happens at it.'],['It is an entity wherever it is saved in a database.','Storage decides nothing. The business question decides.'],['It is an aggregate, because it has several parts.','Parts make it a whole value. An aggregate needs a root entity and a rule to protect.']]},
+  {q:'Which reason justifies putting Loan inside the Member aggregate?',k:3,o:[['A member has loans, so naturally they belong in one place.','“Has” is too weak. M-4412 also has a copy, and Copy stays outside.'],['Both appear on the same screen.','One screen can show many aggregates at once.'],['Loans are stored right next to members.','Storage follows the model. It never defines it.'],['The limit of 5 must hold at the instant of saving.','Right. A same-instant rule across both is what earns a place inside.']]},
+  {q:'A fine payment of ₹30 never changes once it is recorded. What is it?',k:2,o:[['A value object, since nothing about it ever changes.','Immutability does not decide. Run the Twin test.'],['Neither one; a payment is only stored data.','The business tracks it, so the model has to name it.'],['An entity: two identical payments stay two.','Right. The business cares which one, so it has identity even though it never changes.'],['An aggregate root, because money moves through it.','Root is a role inside an aggregate. The question here was entity or value.']]},
+  {q:'What may an object outside an aggregate hold on to?',k:0,o:[['The root’s identity, and nothing from inside.','Right. Outsiders keep the ID of the root and go through it every time.'],['Any inner entity, as long as it promises only to read.','Evans allows a passing look handed out by the root, never a reference that is kept.'],['Whatever the database lets it join to.','The database allows far more than the model permits.'],['The newest inner entity, to save a lookup.','Speed is no licence. The root stays the only way in.']]},
+  {q:'Renewing a loan moves its due date from 27 Oct to 10 Nov. What happens in the model?',k:1,o:[['The due date object is edited in place.','Values are never edited. Anything sharing that value would change with it.'],['A new due date replaces the old one.','Right. The Loan stays the same entity and receives a new value.'],['The loan is deleted and created again.','The loan has identity and history. Renewal is one more event in its life.'],['The whole member aggregate is rebuilt around it.','Nothing so large happens. One value inside one entity is replaced, through the root.']]}];
+fr({ch:10,h:1,title:'Five questions before the break.',
+  caps:['Press an answer. A wrong one tells you why, and the right one confirms the rule.'],
+  html:()=>`<div class="hf">${MQ.map((m,i)=>`<div class="mcq swap" data-s="${i}"${i<MQ.length-1?` data-x="${i+1}"`:''}><div class="pos">QUESTION ${i+1} OF ${MQ.length}</div><h3>${m.q}</h3><div class="opts">${m.o.map((o,j)=>`<button class="op" data-q="${i}" data-o="${j}"><b>${'ABCD'[j]}</b><span>${o[0]}</span><span class="fbk">${o[1]}</span></button>`).join('')}</div></div>`).join('')}</div>`,
+  init:r=>r.querySelectorAll('.op').forEach(b=>b.onclick=()=>{const ok=+b.dataset.o===MQ[+b.dataset.q].k;b.classList.add(ok?'right':'wrong');if(!ok){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}})});
+
+/* ================= engine ================= */
+const $=id=>document.getElementById(id);const pic=$('pic'),stage=$('stage');
+let cur=0,step=0,maxS=0,busy=false;
+const first=c=>F.findIndex(f=>f.ch===c);
+$('chips').innerHTML=CH.map((c,i)=>`<button class="chip" data-ch="${i}" style="--c:var(--${c[1]})">${i?`<b>${i}</b>`:''}${c[2]}</button>`).join('');
+function apply(){
+  const f=F[cur];
+  pic.querySelectorAll('[data-s],[data-x]').forEach(e=>{const s=+(e.dataset.s||0),x=e.dataset.x?+e.dataset.x:99;e.classList.toggle('off',step<s||step>=x)});
+  pic.querySelectorAll('[data-dim]').forEach(e=>e.classList.toggle('dim',step>=+e.dataset.dim));
+  const cx=$('crux');
+  if(f.caps){const n=Math.min(step,f.caps.length-1);cx.innerHTML=(maxS?`<span class="stp">${n+1}/${maxS+1}</span>`:'')+esc(f.caps[n]);cx.classList.add('cap');cx.classList.remove('hide')}
+  else{cx.textContent=f.crux||'';cx.classList.remove('cap');cx.classList.toggle('hide',step<maxS)}
+  $('dots').innerHTML=maxS?Array.from({length:maxS+1},(_,i)=>`<i class="${i<=step?'on':''}"></i>`).join(''):'';
+}
+function show(i,st,anim){
+  cur=Math.max(0,Math.min(F.length-1,i));const f=F[cur];busy=false;
+  stage.style.setProperty('--c',`var(--${CH[f.ch][1]})`);
+  pic.className='picw'+(f.h?' hfw':'');pic.style.transformOrigin='';pic.scrollTop=0;
+  pic.innerHTML=f.html();
+  let m=0;pic.querySelectorAll('[data-s]').forEach(e=>m=Math.max(m,+e.dataset.s));pic.querySelectorAll('[data-x]').forEach(e=>m=Math.max(m,+e.dataset.x));
+  if(f.caps)m=Math.max(m,f.caps.length-1);
+  maxS=m;step=st==='end'?maxS:(st||0);
+  const inCh=F.filter(g=>g.ch===f.ch);
+  $('kick').textContent=f.ch?`${f.ch} · ${CH[f.ch][0]} · ${inCh.indexOf(f)+1} of ${inCh.length}`:f.kick;
+  $('ttl').textContent=f.title;
+  $('src').innerHTML=(f.tag?`<span class="bdg">${f.tag}</span>`:'')+(f.src||'');
+  $('count').textContent=`${cur+1}/${F.length}`;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',+c.dataset.ch===f.ch));
+  const on=document.querySelector('.chip.on'),bx=$('chips');if(on)bx.scrollLeft=on.offsetLeft-bx.offsetLeft-bx.clientWidth/2+on.offsetWidth/2;
+  void pic.offsetWidth;pic.classList.add(anim||'in');
+  if(f.init)f.init(pic);apply();
+  try{history.replaceState(null,'','#f'+cur)}catch(e){}
+}
+const next=()=>{if(busy)return;if(step<maxS){step++;apply()}else if(cur<F.length-1)show(cur+1,0,cur===0?'zin':'in')};
+const prev=()=>{if(busy)return;if(step>0){step--;apply()}else if(cur>0)show(cur-1,'end',cur===1?'zout':'in')};
+const toMap=()=>{if(cur!==0)show(0,0,'zout')};
+function dive(ch,ev){const i=first(ch);if(i<0||busy)return;
+  if(cur===0&&ev&&ev.clientX!=null){busy=true;const r=pic.getBoundingClientRect();pic.style.transformOrigin=`${ev.clientX-r.left}px ${ev.clientY-r.top}px`;pic.classList.add('dive');setTimeout(()=>show(i,0,'zin'),300)}
+  else show(i,0,i===0?'zout':'zin')}
+pic.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)dive(+g.dataset.go,e)});
+$('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c)dive(+c.dataset.ch)});
+$('home').onclick=toMap;$('next').onclick=next;$('prev').onclick=prev;
+const world=$('world');$('worldpic').innerHTML=worldPic();
+const terms=$('terms');$('termspic').innerHTML=termsPic();
+const toggleWorld=()=>{terms.hidden=true;world.hidden=!world.hidden};const toggleTerms=()=>{world.hidden=true;terms.hidden=!terms.hidden};
+$('termsbtn').onclick=toggleTerms;$('termsclose').onclick=toggleTerms;terms.addEventListener('click',e=>{if(e.target===terms)toggleTerms()});
+$('worldbtn').onclick=toggleWorld;$('worldclose').onclick=toggleWorld;world.addEventListener('click',e=>{if(e.target===world)toggleWorld()});
+$('theme').onclick=()=>{const d=document.documentElement,t=d.dataset.theme==='light'?'dark':'light';d.dataset.theme=t;try{localStorage.setItem('ddd-theme',t)}catch(e){}};
+try{const t=localStorage.getItem('ddd-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const t=e.target,onCtl=t.closest&&t.closest('button,[role=button],input');
+  if(!world.hidden){if(e.key==='Escape'||e.key==='w'||e.key==='W'){e.preventDefault();toggleWorld()}return}
+  if(!terms.hidden){if(e.key==='Escape'||e.key==='g'||e.key==='G'){e.preventDefault();toggleTerms()}return}
+  if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();next()}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev()}
+  else if((e.key==='Enter'||e.key===' ')&&t.dataset&&t.dataset.go!=null){e.preventDefault();dive(+t.dataset.go)}
+  else if(e.key===' '&&!onCtl){e.preventDefault();next()}
+  else if(e.key==='m'||e.key==='M'||e.key==='Escape'||e.key==='Home')toMap();
+  else if(e.key==='w'||e.key==='W')toggleWorld();
+  else if(e.key==='g'||e.key==='G')toggleTerms();
+  else if(/^[0-9]$/.test(e.key)&&!onCtl)dive(e.key==='0'?10:+e.key);
+  else if(e.key==='f'||e.key==='F'){try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch&&p.catch(()=>{})}catch(err){}}
+});
+const h=/^#f(\d+)$/.exec(location.hash||'');show(h?Math.min(+h[1],F.length-1):0,0,'in');
+})();
+</script>
+
+</body></html>
